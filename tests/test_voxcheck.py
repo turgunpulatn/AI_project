@@ -57,6 +57,21 @@ def test_augment_keeps_length_roughly():
     assert abs(len(z) - len(y)) < 0.1 * A.SR and np.isfinite(z).all()
 
 
+def test_noise_gate_and_translit():
+    """Noise suppression removes the background but keeps the speech; Uzbek Latin -> Cyrillic spelling."""
+    rng = np.random.default_rng(0)
+    speech = np.concatenate([_tone(1), np.zeros(A.SR, np.float32), _tone(1)])   # word - pause - word
+    y = speech + 0.01 * rng.standard_normal(len(speech)).astype(np.float32)
+    z = A.noise_gate(y, rng)
+    assert len(z) == len(y) and np.isfinite(z).all()
+    rms = lambda v: float(np.sqrt(np.mean(v ** 2)))
+    pause, word = slice(A.SR + 2000, 2 * A.SR - 2000), slice(0, A.SR - 2000)
+    assert rms(z[pause]) < 0.3 * rms(y[pause])                       # background in the pause much quieter
+    assert rms(z[word]) > 0.8 * rms(y[word])                         # speech kept
+    from voxcheck.translit import uz_to_cyrillic
+    assert uz_to_cyrillic("Ertaga men esa o'qiyman") == "эртага мен эса ўқийман"
+
+
 def test_meta_parsing():
     from voxcheck.meta import attack_of, group_of, lang_of
     cases = [  # file, label, group, lang, attack
@@ -69,6 +84,7 @@ def test_meta_parsing():
         ("fl-tr-s77__xtts-tr-0004.wav", 1, "fl-tr-s77", "tr", "xtts"),
         ("gtts-uz__uz-0001.mp3", 1, "gtts-uz", "uz", "gtts"),
         ("piper-ru-ru-irina-medium__ru-0001.wav", 1, "piper-ru-ru-irina-medium", "ru", "piper"),
+        ("piper-kk-kz-issai-high-s3__uz-p0004.wav", 1, "piper-kk-kz-issai-high-s3", "uz", "piper"),
         ("sapi-irina__0001.wav", 1, "sapi-irina", "ru", "sapi"),
     ]
     for f, lab, g, lg, att in cases:

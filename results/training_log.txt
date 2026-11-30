@@ -1,83 +1,29 @@
-# Log of the run that produced the current models/ (2026-11-28)
-
-## scripts/prepare_data.py
-skipped 0 files in unsupported languages (only uz / en / ru are used)
-18711 files, 2 augmented copies each, <= 2 windows/version, 10 workers
-WavLM features on cuda
-  500/18711
-  1000/18711
-  1500/18711
-  2000/18711
-  2500/18711
-  3000/18711
-  3500/18711
-  4000/18711
-  4500/18711
-  5000/18711
-  5500/18711
-  6000/18711
-  6500/18711
-  7000/18711
-  7500/18711
-  8000/18711
-  8500/18711
-  9000/18711
-  9500/18711
-  10000/18711
-  10500/18711
-  11000/18711
-  11500/18711
-  12000/18711
-  12500/18711
-  13000/18711
-  13500/18711
-  14000/18711
-  14500/18711
-  15000/18711
-  15500/18711
-  16000/18711
-  16500/18711
-  17000/18711
-  17500/18711
-  18000/18711
-  18500/18711
-  18711/18711
-# Data report
-
-| Class | Files | Skipped | Groups | Raw audio (min) | After cleaning (min) | Windows (incl. aug) |
-|---|---|---|---|---|---|---|
-| human | 9647 | 0 | 4885 | 1711.8 | 1477.3 | 57776 |
-| ai | 9064 | 3 | 2800 | 1338.2 | 1184.7 | 52670 |
-
-Saved 110446 windows -> dataset/processed/mel.npy + dataset.npz
-
-## train.py --epochs 12
-WavLM features (110446, 4608) on: cuda:0
-windows=110446  files=18708  human=57776  ai=52670  device=cuda
+WavLM features (112962, 4608) on: cuda:0
+windows=112962  files=19128  human=57776  ai=55186  device=cuda
 5-fold grouped cross-validation
 
-E1 Baseline (majority class)              acc=0.516 f1=0.000 auc=0.500 EER=0.500±0.000  EER(uz/en/ru)=0.500  EER(top-half)=0.500  (0.1s)
-E2 Logistic regression                    acc=0.634 f1=0.712 auc=0.678 EER=0.391±0.025  EER(uz/en/ru)=0.388  EER(top-half)=0.394  (1.0s)
-E3 Random forest (old demo)               acc=0.637 f1=0.727 auc=0.737 EER=0.352±0.010  EER(uz/en/ru)=0.350  EER(top-half)=0.356  (18.2s)
-E4 SVM (RBF)                              acc=0.634 f1=0.710 auc=0.706 EER=0.364±0.021  EER(uz/en/ru)=0.363  EER(top-half)=0.368  (18.3s)
-E5 Random forest + augmentation           acc=0.752 f1=0.740 auc=0.850 EER=0.246±0.013  EER(uz/en/ru)=0.243  EER(top-half)=0.251  (83.6s)
+E1 Baseline (majority class)              acc=0.505 f1=0.000 auc=0.500 EER=0.500±0.000  EER(uz/en/ru)=0.500  EER(top-half)=0.500  (0.1s)
+E2 Logistic regression                    acc=0.644 f1=0.724 auc=0.684 EER=0.386±0.025  EER(uz/en/ru)=0.384  EER(top-half)=0.388  (1.0s)
+E3 Random forest (old demo)               acc=0.645 f1=0.736 auc=0.741 EER=0.351±0.009  EER(uz/en/ru)=0.350  EER(top-half)=0.353  (17.9s)
+E4 SVM (RBF)                              acc=0.642 f1=0.724 auc=0.711 EER=0.363±0.018  EER(uz/en/ru)=0.361  EER(top-half)=0.365  (17.9s)
+E5 Random forest + augmentation           acc=0.759 f1=0.756 auc=0.854 EER=0.240±0.017  EER(uz/en/ru)=0.238  EER(top-half)=0.245  (79.0s)
 C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\train.py:101: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
   return torch.from_numpy(np.ascontiguousarray(mel)).to(DEV)
   mel spectrograms on: cuda:0
-E6 VoxCNN (own) - no augmentation         acc=0.686 f1=0.730 auc=0.787 EER=0.305±0.012  EER(uz/en/ru)=0.302  EER(top-half)=0.306  (222.9s)
-E7 VoxCNN (own) - small + augmentation    acc=0.853 f1=0.842 auc=0.931 EER=0.148±0.014  EER(uz/en/ru)=0.144  EER(top-half)=0.162  (537.2s)
-E8 VoxCNN (own) + augmentation            acc=0.881 f1=0.872 auc=0.950 EER=0.122±0.014  EER(uz/en/ru)=0.117  EER(top-half)=0.131  (533.1s)
-E10 VoxCNN-wide (own) + augmentation       acc=0.902 f1=0.895 auc=0.963 EER=0.100±0.010  EER(uz/en/ru)=0.096  EER(top-half)=0.107  (1082.4s)
-E11 WavLM-Base+ (pretrained, frozen) + own MLP acc=0.907 f1=0.901 auc=0.966 EER=0.096±0.014  EER(uz/en/ru)=0.091  EER(top-half)=0.101  (31.6s)
+E6 VoxCNN (own) - no augmentation         acc=0.687 f1=0.732 auc=0.777 EER=0.310±0.015  EER(uz/en/ru)=0.308  EER(top-half)=0.307  (204.4s)
+E7 VoxCNN (own) - small + augmentation    acc=0.854 f1=0.849 auc=0.932 EER=0.147±0.015  EER(uz/en/ru)=0.143  EER(top-half)=0.160  (417.7s)
+E8 VoxCNN (own) + augmentation            acc=0.884 f1=0.879 auc=0.952 EER=0.118±0.013  EER(uz/en/ru)=0.114  EER(top-half)=0.129  (490.4s)
+E10 VoxCNN-wide (own) + augmentation       acc=0.904 f1=0.901 auc=0.964 EER=0.097±0.007  EER(uz/en/ru)=0.093  EER(top-half)=0.107  (934.2s)
+E11 WavLM-Base+ (pretrained, frozen) + own MLP acc=0.913 f1=0.909 auc=0.969 EER=0.091±0.011  EER(uz/en/ru)=0.086  EER(top-half)=0.099  (26.3s)
   lin spectrograms on: cuda:0
-E13 VoxCNN-wide (own) on linear-frequency spectrogram + aug acc=0.890 f1=0.882 auc=0.958 EER=0.112±0.013  EER(uz/en/ru)=0.108  EER(top-half)=0.120  (1088.8s)
-E9 Ensemble E5 + E10                      acc=0.899 f1=0.892 auc=0.963 EER=0.098  EER(uz/en/ru)=0.094  EER(top-half)=0.103
-E12 Ensemble E10 + E11                     acc=0.927 f1=0.922 auc=0.980 EER=0.071  EER(uz/en/ru)=0.066  EER(top-half)=0.080
-E14 Ensemble E10 + E13 + E11               acc=0.927 f1=0.922 auc=0.981 EER=0.068  EER(uz/en/ru)=0.064  EER(top-half)=0.078
+E13 VoxCNN-wide (own) on linear-frequency spectrogram + aug acc=0.897 f1=0.895 auc=0.961 EER=0.104±0.011  EER(uz/en/ru)=0.101  EER(top-half)=0.113  (873.6s)
+E9 Ensemble E5 + E10                      acc=0.901 f1=0.898 auc=0.963 EER=0.096  EER(uz/en/ru)=0.092  EER(top-half)=0.103
+E12 Ensemble E10 + E11                     acc=0.931 f1=0.929 auc=0.980 EER=0.069  EER(uz/en/ru)=0.063  EER(top-half)=0.079
+E14 Ensemble E10 + E13 + E11               acc=0.931 f1=0.928 auc=0.982 EER=0.067  EER(uz/en/ru)=0.062  EER(top-half)=0.076
 
-Selected: E12 Ensemble E10 + E11  (uz/en/ru EER 0.066 is within 0.005 of the best (0.064) and the model is faster/smaller)
+Selected: E12 Ensemble E10 + E11  (uz/en/ru EER 0.063 is within 0.005 of the best (0.062) and the model is faster/smaller)
 Retraining selected model on all data ...
   mel spectrograms on: cuda:0
 Saved -> C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\models\voxcheck_model_0.pt
 Saved -> C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\models\voxcheck_model_1_wavlm.pt
-window aggregation: mean  (EER mean=0.071, top-half=0.080)
+window aggregation: mean  (EER mean=0.069, top-half=0.079)

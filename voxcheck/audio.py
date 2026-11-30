@@ -256,12 +256,36 @@ def laptop_mic(y, rng):
     return (y / (np.max(np.abs(y)) + 1e-9) * 0.7).astype(np.float32)
 
 
+# The noise-suppression and distant-talker augmentations are OFF by default: the ablation in the README
+# (v3 vs v3b) showed they made replay / mic results worse. VOX_NEW_AUG=1 turns them on.
+_NEW_AUG = os.environ.get("VOX_NEW_AUG", "0") == "1"
+
+
+def noise_gate(y, rng):
+    """Noise suppression like Zoom / Teams / Windows mic enhancement / phone calls: the background between words
+    becomes almost digital silence. Without this, "no background noise" is a shortcut for "AI"
+    (clean TTS has none, most human training audio has room noise), and quiet, clean human recordings
+    were called AI. Spectral gate: per-frequency noise estimate (low percentile over time), soft mask."""
+    import librosa
+    n_fft, hop = 512, 128
+    S = librosa.stft(y, n_fft=n_fft, hop_length=hop)
+    mag = np.abs(S)
+    # low percentile over time ~ 0.5x the mean noise magnitude (speech fills most frames, so not the median)
+    noise = 2.5 * np.percentile(mag, rng.uniform(10, 20), axis=1, keepdims=True)
+    k = rng.uniform(1.5, 2.5)                                   # how aggressive
+    floor = 10 ** (-rng.uniform(20, 40) / 20)                   # residual noise: -20 .. -40 dB
+    mask = np.clip((mag - k * noise) / (mag + 1e-9), floor, 1.0)
+    mask = np.apply_along_axis(lambda m: np.convolve(m, np.ones(3) / 3, mode="same"), 1, mask)   # no musical noise
+    out = librosa.istft(S * mask, hop_length=hop, length=len(y))
+    return out.astype(np.float32)
+
+
 def augment(y, rng):
     """Simulate real-world channels so the model can't cheat on 'clean vs noisy':
     laptop-speaker or PHONE-speaker replay / room reverb, laptop microphone (hiss + AGC),
-    band-limit (phone call), codec round-trip, noise and gain.
+    band-limit (phone call), codec round-trip, noise suppression, noise and gain.
     Applied identically to BOTH classes."""
-    from scipy.signal import fftconvolve
+    from scipy.signal import butter, fftconvolve, sosfilt
     r = rng.random()
     played = r < 0.5
     if r < 0.2:
@@ -272,8 +296,14 @@ def augment(y, rng):
             y = fftconvolve(y, _room_ir(rng))[: len(y)].astype(np.float32)
     elif r < 0.65:
         y = fftconvolve(y, _room_ir(rng))[: len(y)].astype(np.float32)   # room only
+        if _NEW_AUG and rng.random() < 0.5:    # talker far from the mic: little bass reaches it (no proximity effect),
+            y = sosfilt(butter(1, rng.uniform(150, 400), btype="high", fs=SR, output="sos"), y).astype(np.float32)
+            # ...the same spectral tilt a phone speaker gives, so "no bass" alone must not mean AI
     if rng.random() < (0.8 if played else 0.4):
         y = laptop_mic(y, rng)                 # captured by a built-in laptop microphone
+    gated = _NEW_AUG and rng.random() < 0.25
+    if gated:
+        y = noise_gate(y, rng)                 # noise suppression (call apps, Windows mic enhancement)
     hp = int(rng.choice([0, 80, 150, 300]))
     lp = int(rng.choice([0, 0, 3400, 5000, 7000]))
     codec = _CODECS[rng.integers(len(_CODECS))]
@@ -297,7 +327,7 @@ def augment(y, rng):
                 cmd += ["-c:a", codec[0], "-b:a", str(rng.choice(codec[2]))]
             subprocess.run(cmd + [dst], check=True, capture_output=True)
             y = load_audio(dst)
-    snr = rng.uniform(10, 40)
+    snr = rng.uniform(45, 70) if gated else rng.uniform(10, 40)   # after suppression only a faint floor is left
     noise = rng.standard_normal(len(y)).astype(np.float32)
     if rng.random() < 0.5:  # pinkish noise
         noise = np.cumsum(noise)

@@ -28,6 +28,8 @@ DATA_STEPS = [
     [PY, "scripts/generate_ai.py", "--engine", "piper", "--per-voice", "30", "--langs", "en", "--voices",
      "en_GB-cori-medium", "en_GB-jenny_dioco-medium", "en_GB-northern_english_male-medium", "en_US-joe-medium",
      "en_US-john-medium", "en_US-norman-medium", "en_US-hfc_female-medium", "en_US-sam-medium"],
+    # Ukrainian / Kazakh / Bulgarian / Turkish VITS voices reading ru and uz text (few native VITS voices exist)
+    [PY, "scripts/generate_ai.py", "--engine", "piper-cross", "--per-voice", "60", "--langs", "ru", "uz"],
     [PY, "scripts/generate_ai.py", "--engine", "xtts", "--per-lang", "40"],
     # AI: voice changers / vocoder made from real voices
     [PY, "scripts/make_fakes.py", "--fraction", "0.3"],

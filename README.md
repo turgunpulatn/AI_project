@@ -57,43 +57,62 @@ microphone with label *ai*, in Uzbek, English and Russian. Use one speaker name 
 
 **Languages: Uzbek, English, Russian only.** Other languages are skipped in `prepare_data.py`.
 
-Dataset used for training: **18,711 recordings** (9,647 human, 9,064 AI) in uz / en / ru, plus team microphone recordings.
+Dataset used for training: **19,128 recordings** (9,647 human, 9,481 AI) in uz / en / ru, plus team microphone recordings.
 Evaluation uses 5-fold cross-validation **grouped by speaker / TTS voice / sentence**, with metrics per recording.
 Test folds include the phone-speaker and laptop-mic copies, so the test is **harder** than in the earlier 14-language run
 (its table is kept in `results/experiments_14lang.md`). Full table with params and speed: `results/experiments.md`.
 
 | # | Approach | Accuracy | ROC-AUC | EER ↓ |
 |---|---|---|---|---|
-| E1 | Majority baseline | 0.516 | 0.500 | 0.500 |
-| E2 | Logistic regression (99 acoustic features) | 0.634 | 0.678 | 0.391 |
-| E3 | Random forest (first prototype) | 0.637 | 0.737 | 0.352 |
-| E4 | SVM (RBF) | 0.634 | 0.706 | 0.364 |
-| E5 | Random forest + augmentation | 0.752 | 0.850 | 0.246 |
-| E6 | VoxCNN (own), no augmentation | 0.686 | 0.787 | 0.305 |
-| E7 | VoxCNN small + augmentation | 0.853 | 0.931 | 0.148 |
-| E8 | VoxCNN + augmentation | 0.881 | 0.950 | 0.122 |
-| E10 | VoxCNN-wide + augmentation (own, from scratch, log-mel) | 0.902 | 0.963 | 0.100 |
-| E11 | WavLM-Base+ features (pretrained, frozen) + own MLP | 0.907 | 0.966 | 0.096 |
-| E13 | VoxCNN-wide on a **linear-frequency** spectrogram (LFCC-style front-end) | 0.890 | 0.958 | 0.112 |
-| E9 | Ensemble RF + VoxCNN-wide | 0.899 | 0.963 | 0.098 |
-| **E12** | **Ensemble VoxCNN-wide + WavLM classifier (selected)** | **0.927** | **0.980** | **0.071** |
-| E14 | Ensemble VoxCNN-wide + linear-spectrogram CNN + WavLM classifier | 0.927 | 0.981 | 0.068 |
+| E1 | Majority baseline | 0.505 | 0.500 | 0.500 |
+| E2 | Logistic regression (99 acoustic features) | 0.644 | 0.684 | 0.386 |
+| E3 | Random forest (first prototype) | 0.645 | 0.741 | 0.351 |
+| E4 | SVM (RBF) | 0.642 | 0.711 | 0.363 |
+| E5 | Random forest + augmentation | 0.759 | 0.854 | 0.240 |
+| E6 | VoxCNN (own), no augmentation | 0.687 | 0.777 | 0.310 |
+| E7 | VoxCNN small + augmentation | 0.854 | 0.932 | 0.147 |
+| E8 | VoxCNN + augmentation | 0.884 | 0.952 | 0.118 |
+| E10 | VoxCNN-wide + augmentation (own, from scratch, log-mel) | 0.904 | 0.964 | 0.097 |
+| E11 | WavLM-Base+ features (pretrained, frozen) + own MLP | 0.913 | 0.969 | 0.091 |
+| E13 | VoxCNN-wide on a **linear-frequency** spectrogram (LFCC-style front-end) | 0.897 | 0.961 | 0.104 |
+| E9 | Ensemble RF + VoxCNN-wide | 0.901 | 0.963 | 0.096 |
+| **E12** | **Ensemble VoxCNN-wide + WavLM classifier (selected)** | **0.931** | **0.980** | **0.069** |
+| E14 | Ensemble VoxCNN-wide + linear-spectrogram CNN + WavLM classifier | 0.931 | 0.982 | 0.067 |
 
 **Why E12:** our own CNN and the WavLM classifier make different mistakes, so averaging them cuts the error by about 25%
-compared with either one alone. E14 adds the linear-spectrogram CNN and is only 0.002 better on uz/en/ru (0.064 vs 0.066),
+compared with either one alone. E14 adds the linear-spectrogram CNN and is only 0.001 better on uz/en/ru (0.062 vs 0.063),
 which is within our "equal" margin of 0.005, so the smaller and faster E12 wins. The linear front-end on its own (E13) was worse
 than log-mel (E10), so the high-frequency detail it keeps did not pay off on this data.
 The trade-off of E12 is the reused, frozen WavLM extractor (94M parameters). Analysis takes ~0.1–0.3 s per recording.
 
-**Data version matters more than the model.** Before this run, Russian and Uzbek AI speech came from only 2 native Edge voices each.
-We added 26 more voice identities (multilingual Edge voices reading ru / uz text, Turkish / Azerbaijani / Kazakh voices reading
-Uzbek, and 8 more English Piper voices: +773 AI files). Same model (E12), same CV protocol:
+**Data version matters more than the model.** Russian and Uzbek AI speech first came from only 2 native Edge voices each.
+We added voice identities in two rounds, each time with the same model (E12) and the same CV protocol:
+* **v2:** multilingual Edge voices reading ru / uz text, Turkish / Azerbaijani / Kazakh voices reading Uzbek, 8 more English Piper voices (+773 AI files).
+* **v3:** offline Piper voices of *neighbouring* languages reading our text: 3 Ukrainian, 6 Kazakh speakers and 1 Bulgarian voice reading
+  Russian; 1 Turkish voice and the 6 Kazakh speakers (in Cyrillic, `voxcheck/translit.py`) reading Uzbek (+420 files, 17 identities, `--engine piper-cross`).
 
-| | before (17,917 files) | **after (18,711 files)** |
+| | v1 (17,917 files) | v2 (18,711) | **v3 (19,128)** |
+|---|---|---|---|
+| CV EER, E12 | 0.077 | 0.071 | **0.069** |
+| Unseen voices, clean EER | 2.6% | 1.5% | **0.0%** |
+| Unseen Russian Piper voices caught | – | 60.0% | **80.0%** |
+| Unseen voices, phone→mic EER | 17.9% | **13.8%** | 15.3% |
+| Holdout, simulated speaker replay EER | 0.4% | 0.4% | **0.0%** |
+
+**Ablation: two augmentations that did not help.** With the v3 data we also tried two new augmentations aimed at real laptop mics:
+a spectral **noise gate** (like the noise suppression in Windows / browsers, which leaves digital silence between words) and a
+**distant talker** (room echo + a high-pass, because a person far from the mic loses the bass). We trained once with and once without them
+(`VOX_NEW_AUG=1` / default off in `voxcheck/audio.py`), all else equal:
+
+| | with the 2 new augmentations | **without (kept)** |
 |---|---|---|
-| CV EER, E12 | 0.077 | **0.071** |
-| Unseen voices, clean EER | 2.6% | **1.5%** |
-| Unseen voices, phone→mic EER | 17.9% | **13.8%** |
+| CV EER, E12 | 0.072 | **0.069** |
+| Unseen voices, phone→mic EER | 16.8% | **15.3%** |
+| Unseen Russian Piper voices caught | 73.3% | **80.0%** |
+| Holdout, simulated speaker replay EER | 2.1% | **0.0%** |
+
+So they were switched off. Our guess: making live speech look "bass-less and gated" also makes it look like AI played from a phone,
+which blurs exactly the cue the model uses for replays.
 
 **Holdout** (`scripts/holdout_eval.py`): 336 clips never seen in training by either model, scored on the same clips.
 The clips are new, but the 8 Microsoft TTS voices also appear in training, and the "speaker replay" copies use the same
@@ -106,22 +125,22 @@ new people from the FLEURS **test** split (training used train + dev), **Meta MM
 
 | | clean | phone→mic copy |
 |---|---|---|
-| New human speakers called human (uz / ru / en, 40 each) | **100%** | 98.3% |
-| MMS-TTS caught (uz / ru / en 100%) | **100%** | 68.9% |
-| New Piper voices caught (ru 60.0%, en 96.4%) | **77.6%** | 70.7% |
-| EER | **1.5%** | 13.8% |
+| New human speakers called human (uz / ru / en, 40 each) | **100%** | 97.5% |
+| MMS-TTS caught (uz / ru / en 100%) | **100%** | 72.2% |
+| New Piper voices caught (ru 80.0%, en 100%) | **89.7%** | 70.7% |
+| EER | **0.0%** | 15.3% |
 
 So the model generalises to a new engine on clean audio, but about 30% of new voices played through a phone are still missed,
-and the two unseen Russian Piper voices are the weakest case.
+and the two unseen Russian Piper voices are still the weakest case (80% caught).
 More real phone→mic recordings of **many different** TTS voices are the most useful data to add.
 They are unseen FLEURS speakers in uz / ru / en, TTS, voice changers, and simulated speaker replay of everything.
 
-| | before the mic fix | after the mic fix | **current (more voices)** |
-|---|---|---|---|
-| Accuracy | 98.2% | 99.4% | **99.4%** |
-| EER, all | 1.4% | 0.4% | **1.0%** |
-| EER, simulated speaker replay | 2.4% | 0.4% | **0.4%** |
-| uz / ru / en accuracy | 100 / 100 / 98.9% | 100 / 100 / 98.9% | **100 / 100 / 98.9%** |
+| | before the mic fix | after the mic fix | v2 (more voices) | **v3 (current)** |
+|---|---|---|---|---|
+| Accuracy | 98.2% | 99.4% | 99.4% | **99.4%** |
+| EER, all | 1.4% | 0.4% | 1.0% | **0.0%** |
+| EER, simulated speaker replay | 2.4% | 0.4% | 0.4% | **0.0%** |
+| uz / ru / en accuracy | 100 / 100 / 98.9% | 100 / 100 / 98.9% | 100 / 100 / 98.9% | **100 / 100 / 98.9%** |
 
 On this easy holdout both models get 2 of 336 clips wrong; the small EER change is a ranking difference
 on 336 clips and is within noise. The unseen-voice test above is the more informative one.
@@ -134,8 +153,8 @@ On 11 new mic recordings the model had **never seen**, 7/7 humans were called hu
 **What mattered most** (same CV folds, EER, lower is better):
 * Augmentation: our CNN went from 0.305 without augmentation to 0.122 with it (E6 → E8).
 * Spectrogram CNN instead of hand-crafted features: 0.246 → 0.100 (E5 → E10).
-* Self-supervised WavLM features plus the ensemble with our CNN: 0.096 → 0.071 (E11 → E12).
-* More TTS voice identities for ru / uz: unseen-voice EER 2.6% → 1.5% clean, 17.9% → 13.8% phone→mic.
+* Self-supervised WavLM features plus the ensemble with our CNN: 0.091 → 0.069 (E11 → E12).
+* More TTS voice identities for ru / uz: unseen-voice EER 2.6% → 0.0% clean, unseen Russian Piper voices 60% → 80% caught.
 * Phone-speaker and laptop-mic augmentation: hard-holdout EER 1.4% → 0.4%. Fixing the data of the playback detector
   raised AI played from a phone into the mic from 44% to 86% flagged (see `results/mic_channel.md`).
 
@@ -179,13 +198,14 @@ Counts are the recordings used to train the current model (from `dataset/process
 | Human | **Team microphone recordings** and real speaker replays of human voices | app → *Collect data*; `scripts/record_replay.py` | 74 |
 | AI | Microsoft Edge neural TTS, 62 voices (incl. multilingual and tr / az / kk voices reading ru / uz) | `generate_ai.py --engine edge`, `--engine edge-extra` | 3,225 |
 | AI | Piper (VITS) offline neural TTS, 12 voices (6 more are kept out for the unseen test) | `--engine piper` | 840 |
+| AI | Piper voices of neighbouring languages (uk / kk / bg / tr) reading ru / uz text, 17 identities | `--engine piper-cross` | 420 |
 | AI | Google TTS | `--engine gtts` | 500 |
 | AI | Windows SAPI | `--engine sapi` | 60 |
 | AI | **XTTS-v2 voice cloning** of real FLEURS / LibriSpeech speakers | `--engine xtts` | 873 |
 | AI | **Voice changers**: pitch shift 1,034, formant/gender 853, speed+pitch 553, robot 359 | `scripts/make_fakes.py` (ffmpeg rubberband) | 2,799 |
 | AI | Vocoder resynthesis (Griffin-Lim) | `scripts/make_fakes.py` | 719 |
 | AI | **AI played from a phone or speaker into the laptop mic** (team recordings, scripted replays, "wrong answer" corrections) | app, `scripts/record_replay.py` | 34 |
-| | **Total** | | **9,647 human (24.6 h after cleaning) / 9,064 AI (19.7 h)** |
+| | **Total** | | **9,647 human (24.6 h after cleaning) / 9,481 AI (21.1 h)** |
 
 TTS text comes from FLEURS / LibriSpeech transcripts in the same language, so both classes say the same kind of sentences.
 A fake made from a real recording keeps the source's group, so the original and its fake are always in the same fold.
@@ -259,6 +279,12 @@ VoxCheck/
   "played from a device" warning. Live recordings from classmates (`scripts/share.ps1`) fix this.
 * Unseen fake generators, such as ElevenLabs or new cloning models, may be harder. More engines in `dataset/ai` improve generalisation.
 * Speed+pitch voice changers and Piper/VITS voices are the weakest categories. A linear-frequency (LFCC-style) front-end
-  was tried (E13) and did not beat log-mel. Fine-tuning WavLM end-to-end (instead of keeping it frozen) is the next model experiment.
+  was tried (E13) and did not beat log-mel.
+* **Real live speech from a distance is the weakest human case.** Out-of-fold on the team's 126 real mic recordings the model is
+  only ~55% right, and almost all mistakes are 52 live clips of one person speaking far from the laptop (`record_live.py`):
+  without bass they look like a phone speaker. Every other real human mic clip is called human. The fix is data, not a bigger model:
+  live recordings from many people at different distances (the *Collect data* tab).
+* **Why we did not fine-tune WavLM end-to-end:** the errors above come from missing data, not model capacity; a fine-tuned copy (~380 MB)
+  is over GitHub's 100 MB file limit; and on our GPU only one fold would fit in the time, so it could not be compared fairly with the 5-fold CV of the other experiments.
 * FLEURS has no speaker IDs (only sentence IDs), so a FLEURS speaker can appear in both train and test folds. LibriSpeech is split by speaker.
 * Real phone calls (8 kHz) are simulated, not recorded.

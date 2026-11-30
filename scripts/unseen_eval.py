@@ -64,20 +64,7 @@ def texts(lang, rnd, n):
     return rnd.sample(pool, n)
 
 
-_UZ_CYR = [("o'", "ў"), ("g'", "ғ"), ("sh", "ш"), ("ch", "ч"), ("yo", "ё"), ("yu", "ю"), ("ya", "я"), ("ye", "е"),
-           ("a", "а"), ("b", "б"), ("d", "д"), ("e", "е"), ("f", "ф"), ("g", "г"), ("h", "ҳ"), ("i", "и"), ("j", "ж"),
-           ("k", "к"), ("l", "л"), ("m", "м"), ("n", "н"), ("o", "о"), ("p", "п"), ("q", "қ"), ("r", "р"), ("s", "с"),
-           ("t", "т"), ("u", "у"), ("v", "в"), ("x", "х"), ("y", "й"), ("z", "з"), ("c", "с"), ("w", "в"), ("'", "ъ")]
-
-
-def uz_to_cyrillic(t):
-    """Latin Uzbek -> Cyrillic (the official MMS Uzbek voice only reads Cyrillic). Word-initial e -> э."""
-    import re
-    t = re.sub(r"[‘’ʻʼ`]", "'", t.lower())
-    t = re.sub(r"e", "э", t)
-    for a, b in _UZ_CYR:
-        t = t.replace(a, b)
-    return t
+from voxcheck.translit import uz_to_cyrillic  # noqa: E402
 
 
 def mms(lang, n, rnd):

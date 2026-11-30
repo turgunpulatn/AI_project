@@ -296,6 +296,49 @@ def piper(per_voice, rnd, langs, per_lang_voices=2, only=None):
             print(f"  {group}: {ok} files", flush=True)
 
 
+# Russian and Uzbek have few VITS (Piper) voices: ru has 4 (2 are held out for the unseen test), uz has none.
+# Voices of related languages read our ru / uz text instead: new speakers, same VITS vocoder artefacts.
+# Multi-speaker models are split into one group per speaker. "cyr": text is converted to Cyrillic first.
+# Only espeak-phoneme voices: letter-based ones (e.g. uk_UA-ukrainian_tts) skip Russian letters such as ы.
+PIPER_CROSS = {
+    "ru": ["uk_UA-mykyta-high", "uk_UA-oleksa-high", "uk_UA-tetiana-high",
+           "kk_KZ-issai-high", "bg_BG-dimitar-medium"],
+    "uz": ["tr_TR-dfki-medium", ("kk_KZ-issai-high", "cyr")],
+}
+
+
+def piper_cross(per_voice, rnd, langs):
+    import wave
+    from piper import PiperVoice, SynthesisConfig
+    from voxcheck.translit import uz_to_cyrillic
+    for lang in langs:
+        pool = texts(lang)
+        for spec in PIPER_CROSS.get(lang, []):
+            key, mode = spec if isinstance(spec, tuple) else (spec, "")
+            mp = piper_voices([key.split("_")[0]], 1, only={key})[key.split("_")[0]][0]
+            voice = PiperVoice.load(mp)
+            n_spk = max(1, int(voice.config.num_speakers or 1))
+            base = "piper-" + key.lower().replace("_", "-")
+            for spk in range(n_spk):
+                group = base + (f"-s{spk}" if n_spk > 1 else "")
+                ok = 0
+                for i in range(max(10, per_voice // n_spk)):
+                    path = os.path.join(OUT, f"{group}__{lang}-p{i:04d}.wav")
+                    if not _exists(path):
+                        t = pool[rnd.randrange(len(pool))]
+                        try:
+                            with wave.open(path, "wb") as wf:
+                                voice.synthesize_wav(uz_to_cyrillic(t) if mode == "cyr" else t, wf,
+                                                     syn_config=SynthesisConfig(speaker_id=spk if n_spk > 1 else None))
+                        except Exception as e:  # noqa: BLE001
+                            print("   piper error", group, str(e)[:80])
+                            if os.path.exists(path):
+                                os.remove(path)
+                            continue
+                    ok += 1
+                print(f"  {group} ({lang}): {ok} files", flush=True)
+
+
 # ------------------------------------------------------------------ XTTS (voice cloning)
 def xtts(per_lang, rnd, langs):
     """Clone real FLEURS / LibriSpeech speakers: reference = one human clip, text = another sentence.
@@ -362,7 +405,7 @@ def xtts(per_lang, rnd, langs):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--engine", choices=["sapi", "edge", "edge-extra", "gtts", "piper", "xtts"], default="edge")
+    ap.add_argument("--engine", choices=["sapi", "edge", "edge-extra", "gtts", "piper", "piper-cross", "xtts"], default="edge")
     ap.add_argument("--per-lang", type=int, default=150)
     ap.add_argument("--per-voice", type=int, default=40)
     ap.add_argument("--langs", nargs="*", default=LANG_ORDER)
@@ -382,5 +425,7 @@ if __name__ == "__main__":
         gtts(a.per_lang, rnd, a.langs)
     elif a.engine == "piper":
         piper(a.per_voice, rnd, a.langs, only=set(a.voices) if a.voices else None)
+    elif a.engine == "piper-cross":
+        piper_cross(a.per_voice, rnd, a.langs)
     else:
         xtts(a.per_lang, rnd, a.langs)

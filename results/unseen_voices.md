@@ -6,10 +6,10 @@ Model: Ensemble E10 + E11
 
 | Source | uz | ru | en | all | all, mic copy |
 |---|---|---|---|---|---|
-| Human (FLEURS test speakers), correct | 100.0% (40) | 100.0% (40) | 100.0% (40) | 100.0% (120) | 98.3% (120) |
-| MMS-TTS (new engine), caught | 100.0% (30) | 100.0% (30) | 100.0% (30) | 100.0% (90) | 68.9% (90) |
-| Piper, new voices, caught | – | 60.0% (30) | 96.4% (28) | 77.6% (58) | 70.7% (58) |
+| Human (FLEURS test speakers), correct | 100.0% (40) | 100.0% (40) | 100.0% (40) | 100.0% (120) | 97.5% (120) |
+| MMS-TTS (new engine), caught | 100.0% (30) | 100.0% (30) | 100.0% (30) | 100.0% (90) | 72.2% (90) |
+| Piper, new voices, caught | – | 80.0% (30) | 100.0% (28) | 89.7% (58) | 70.7% (58) |
 
-EER (clean): **0.015**
+EER (clean): **0.000**
 
-EER (mic copies): **0.138**
+EER (mic copies): **0.153**
