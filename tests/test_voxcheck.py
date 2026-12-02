@@ -91,6 +91,15 @@ def test_meta_parsing():
         assert (group_of(f), lang_of(f), attack_of(f, lab)) == (g, lg, att), f
 
 
+def test_encoder_registry():
+    """Frozen encoders: feature sizes must match what train.py saves and what the detector computes."""
+    from voxcheck import ssl
+    assert ssl.dim("wavlm") == ssl.DIM == 4608
+    assert ssl.dim("xlsr") == ssl.dim("wavlml") == 8192
+    src = open(os.path.join(ROOT, "voxcheck", "detector.py"), encoding="utf-8").read()
+    assert all(f'"{e}"' in src for e in ssl.ENCODERS)
+
+
 def test_replay_and_spec_augment():
     import torch
     from voxcheck.model import spec_augment

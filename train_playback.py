@@ -3,7 +3,7 @@ loudspeaker (phone, laptop, speaker)? For anti-fraud this is a warning sign on i
 (or a recording of a real person) played into a microphone is a replay attack.
 
 Positives (playback = 1):
-  * REAL replays recorded on this laptop (scripts/record_replay.py): dataset/*/*__replay-*.wav
+  * REAL replays recorded on this laptop (scripts/collect/record_replay.py): dataset/*/*__replay-*.wav
   * simulated loudspeaker replays (voxcheck.audio.replay) of a sample of all other recordings
 Negatives (live = 0):
   * team recordings made LIVE into the laptop microphone (Collect data tab): me-*  (most important)

@@ -4,8 +4,8 @@ microphone at the same time - exactly the "AI voice played into the mic" attack,
 BOTH classes are replayed (human recordings stay label human, AI stays label ai), so the model learns
 "AI vs human" and NOT "replayed vs not replayed".
 
-  python scripts/record_replay.py --n 300            # ~35 min, laptop plays audio out loud
-  python scripts/record_replay.py --list-devices
+  python scripts/collect/record_replay.py --n 300            # ~35 min, laptop plays audio out loud
+  python scripts/collect/record_replay.py --list-devices
 
 Output: dataset/<label>/<source_group>__replay-<id>.wav  (same group as the source -> same CV fold)
 Tips: set Windows volume to ~50-70 %, keep the room normally quiet (some background noise is fine),
@@ -22,7 +22,7 @@ import time
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 from voxcheck import audio as A  # noqa: E402
 from voxcheck.meta import FOCUS_LANGS, attack_of, group_of, lang_of  # noqa: E402

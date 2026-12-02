@@ -1,10 +1,10 @@
 """Record LIVE speech from the laptop microphone in one go (for the playback detector and the human class).
 
-  python scripts/record_live.py --name pulat --minutes 5
+  python scripts/collect/record_live.py --name pulat --minutes 5
 
 Read the sentences shown on screen (or anything else) out loud, normally, at different distances.
 The recording is cut into ~4 s pieces -> dataset/human/me-<name>__live-<session>-<n>.wav
-It uses the SAME microphone path as scripts/record_replay.py, so "live" and "replayed" differ only in
+It uses the SAME microphone path as scripts/collect/record_replay.py, so "live" and "replayed" differ only in
 whether a loudspeaker was involved.
 """
 import argparse
@@ -15,9 +15,9 @@ import time
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "scripts"))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "collect"))
 from voxcheck import audio as A  # noqa: E402
 import record_replay as R  # noqa: E402
 

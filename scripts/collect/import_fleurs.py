@@ -1,6 +1,6 @@
 """Import multilingual real human speech from Google FLEURS (CC-BY-4.0) into dataset/human.
 
-  python scripts/import_fleurs.py --root ../downloads_raw/fleurs --per-lang 350
+  python scripts/collect/import_fleurs.py --root ../downloads_raw/fleurs --per-lang 350
 
 * expects <root>/<lang_code>/dev.tar.gz + dev.tsv  (from huggingface.co/datasets/google/fleurs)
 * keeps up to N utterances per language, 2-15 s, balanced over sentences and gender
@@ -19,7 +19,7 @@ from collections import defaultdict
 
 import soundfile as sf
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LANGS = {"uz_uz": "uz", "ru_ru": "ru", "kk_kz": "kk", "ky_kg": "ky", "tg_tj": "tg", "tr_tr": "tr",
          "az_az": "az", "en_us": "en", "ar_eg": "ar", "hi_in": "hi", "cmn_hans_cn": "zh", "de_de": "de",
          "es_419": "es", "fr_fr": "fr"}

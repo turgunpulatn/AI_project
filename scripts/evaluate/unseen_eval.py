@@ -1,7 +1,7 @@
 """Test on voices and speakers the model has NEVER seen (harder than holdout_eval.py).
 
-  python scripts/unseen_eval.py --build      # create ../downloads_raw/unseen once (needs internet)
-  python scripts/unseen_eval.py              # score the current models/ -> results/unseen_voices.md
+  python scripts/evaluate/unseen_eval.py --build      # create ../downloads_raw/unseen once (needs internet)
+  python scripts/evaluate/unseen_eval.py              # score the current models/ -> results/unseen_voices.md
 
 Human : FLEURS *test* split (uz / ru / en). Training used only the train and dev splits, and FLEURS splits
         have no speakers in common, so these are new people.
@@ -22,7 +22,7 @@ import wave
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 from voxcheck import audio as A  # noqa: E402
 
@@ -146,7 +146,7 @@ def evaluate():
     def acc(rs):
         return f"{np.mean([(r['p'] >= .5) == r['y'] for r in rs]):.1%} ({len(rs)})" if rs else "–"
     md = ["# Unseen voices and speakers", "",
-          "Made by `scripts/unseen_eval.py`. None of these voices or speakers is in the training data: "
+          "Made by `scripts/evaluate/unseen_eval.py`. None of these voices or speakers is in the training data: "
           "FLEURS **test** speakers (training used train + dev), Meta **MMS-TTS** (engine not in training), "
           "and **Piper voices not in training**. *mic* = simulated phone speaker -> laptop mic copy.", "",
           f"Model: {D.meta['approach']}", "",

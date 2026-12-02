@@ -1,29 +1,57 @@
-WavLM features (112962, 4608) on: cuda:0
 windows=112962  files=19128  human=57776  ai=55186  device=cuda
 5-fold grouped cross-validation
 
-E1 Baseline (majority class)              acc=0.505 f1=0.000 auc=0.500 EER=0.500±0.000  EER(uz/en/ru)=0.500  EER(top-half)=0.500  (0.1s)
-E2 Logistic regression                    acc=0.644 f1=0.724 auc=0.684 EER=0.386±0.025  EER(uz/en/ru)=0.384  EER(top-half)=0.388  (1.0s)
-E3 Random forest (old demo)               acc=0.645 f1=0.736 auc=0.741 EER=0.351±0.009  EER(uz/en/ru)=0.350  EER(top-half)=0.353  (17.9s)
-E4 SVM (RBF)                              acc=0.642 f1=0.724 auc=0.711 EER=0.363±0.018  EER(uz/en/ru)=0.361  EER(top-half)=0.365  (17.9s)
-E5 Random forest + augmentation           acc=0.759 f1=0.756 auc=0.854 EER=0.240±0.017  EER(uz/en/ru)=0.238  EER(top-half)=0.245  (79.0s)
+E1 Baseline (majority class)              acc=0.505 f1=0.000 auc=0.500 EER=0.500±0.000  EER(uz/en/ru)=0.500  EER(top-half)=0.500  (0.2s)
+E2 Logistic regression                    acc=0.644 f1=0.724 auc=0.684 EER=0.386±0.025  EER(uz/en/ru)=0.384  EER(top-half)=0.388  (2.1s)
+E3 Random forest (old demo)               acc=0.645 f1=0.736 auc=0.741 EER=0.351±0.009  EER(uz/en/ru)=0.350  EER(top-half)=0.353  (40.6s)
+E4 SVM (RBF)                              acc=0.642 f1=0.724 auc=0.711 EER=0.363±0.018  EER(uz/en/ru)=0.361  EER(top-half)=0.365  (35.2s)
+E5 Random forest + augmentation           acc=0.759 f1=0.756 auc=0.854 EER=0.240±0.017  EER(uz/en/ru)=0.238  EER(top-half)=0.245  (192.9s)
 C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\train.py:101: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
   return torch.from_numpy(np.ascontiguousarray(mel)).to(DEV)
   mel spectrograms on: cuda:0
-E6 VoxCNN (own) - no augmentation         acc=0.687 f1=0.732 auc=0.777 EER=0.310±0.015  EER(uz/en/ru)=0.308  EER(top-half)=0.307  (204.4s)
-E7 VoxCNN (own) - small + augmentation    acc=0.854 f1=0.849 auc=0.932 EER=0.147±0.015  EER(uz/en/ru)=0.143  EER(top-half)=0.160  (417.7s)
-E8 VoxCNN (own) + augmentation            acc=0.884 f1=0.879 auc=0.952 EER=0.118±0.013  EER(uz/en/ru)=0.114  EER(top-half)=0.129  (490.4s)
-E10 VoxCNN-wide (own) + augmentation       acc=0.904 f1=0.901 auc=0.964 EER=0.097±0.007  EER(uz/en/ru)=0.093  EER(top-half)=0.107  (934.2s)
-E11 WavLM-Base+ (pretrained, frozen) + own MLP acc=0.913 f1=0.909 auc=0.969 EER=0.091±0.011  EER(uz/en/ru)=0.086  EER(top-half)=0.099  (26.3s)
+E6 VoxCNN (own) - no augmentation         acc=0.689 f1=0.731 auc=0.780 EER=0.310±0.012  EER(uz/en/ru)=0.308  EER(top-half)=0.308  (292.4s)
+E7 VoxCNN (own) - small + augmentation    acc=0.855 f1=0.850 auc=0.933 EER=0.146±0.017  EER(uz/en/ru)=0.142  EER(top-half)=0.159  (626.3s)
+E8 VoxCNN (own) + augmentation            acc=0.883 f1=0.879 auc=0.953 EER=0.117±0.014  EER(uz/en/ru)=0.113  EER(top-half)=0.128  (624.7s)
+E10 VoxCNN-wide (own) + augmentation       acc=0.904 f1=0.900 auc=0.964 EER=0.098±0.008  EER(uz/en/ru)=0.094  EER(top-half)=0.107  (994.5s)
+  wavlm features (112962, 4608) on: cuda:0
+E11 WavLM-Base+ (pretrained, frozen) + own MLP acc=0.913 f1=0.909 auc=0.969 EER=0.091±0.011  EER(uz/en/ru)=0.086  EER(top-half)=0.099  (91.8s)
+  xlsr features (112962, 8192) on: cuda:0
+E15 XLS-R 300M (pretrained, frozen, 128 languages) + own MLP acc=0.942 f1=0.941 auc=0.984 EER=0.060±0.012  EER(uz/en/ru)=0.054  EER(top-half)=0.064  (96.4s)
+  wavlml features (112962, 8192) on: cpu
+E16 WavLM-Large (pretrained, frozen) + own MLP acc=0.944 f1=0.942 auc=0.985 EER=0.059±0.012  EER(uz/en/ru)=0.053  EER(top-half)=0.064  (82.9s)
   lin spectrograms on: cuda:0
-E13 VoxCNN-wide (own) on linear-frequency spectrogram + aug acc=0.897 f1=0.895 auc=0.961 EER=0.104±0.011  EER(uz/en/ru)=0.101  EER(top-half)=0.113  (873.6s)
-E9 Ensemble E5 + E10                      acc=0.901 f1=0.898 auc=0.963 EER=0.096  EER(uz/en/ru)=0.092  EER(top-half)=0.103
-E12 Ensemble E10 + E11                     acc=0.931 f1=0.929 auc=0.980 EER=0.069  EER(uz/en/ru)=0.063  EER(top-half)=0.079
-E14 Ensemble E10 + E13 + E11               acc=0.931 f1=0.928 auc=0.982 EER=0.067  EER(uz/en/ru)=0.062  EER(top-half)=0.076
+E13 VoxCNN-wide (own) on linear-frequency spectrogram + aug acc=0.897 f1=0.894 auc=0.961 EER=0.104±0.008  EER(uz/en/ru)=0.101  EER(top-half)=0.115  (933.0s)
+E9 Ensemble E5 + E10                      acc=0.901 f1=0.897 auc=0.963 EER=0.097  EER(uz/en/ru)=0.093  EER(top-half)=0.103
+E12 Ensemble E10 + E11                     acc=0.930 f1=0.928 auc=0.981 EER=0.068  EER(uz/en/ru)=0.063  EER(top-half)=0.080
+E14 Ensemble E10 + E13 + E11               acc=0.931 f1=0.929 auc=0.982 EER=0.067  EER(uz/en/ru)=0.062  EER(top-half)=0.076
+E17 Ensemble E10 + E15                     acc=0.944 f1=0.942 auc=0.986 EER=0.056  EER(uz/en/ru)=0.051  EER(top-half)=0.062
+E18 Ensemble E10 + E16                     acc=0.945 f1=0.943 auc=0.986 EER=0.056  EER(uz/en/ru)=0.050  EER(top-half)=0.063
+E19 Ensemble E10 + E11 + E15 + E16         acc=0.949 f1=0.948 auc=0.989 EER=0.048  EER(uz/en/ru)=0.041  EER(top-half)=0.054
 
-Selected: E12 Ensemble E10 + E11  (uz/en/ru EER 0.063 is within 0.005 of the best (0.062) and the model is faster/smaller)
+Selected: E19 Ensemble E10 + E11 + E15 + E16  (lowest EER on uz/en/ru = 0.041)
 Retraining selected model on all data ...
   mel spectrograms on: cuda:0
 Saved -> C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\models\voxcheck_model_0.pt
+  wavlm features (112962, 4608) on: cuda:0
 Saved -> C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\models\voxcheck_model_1_wavlm.pt
-window aggregation: mean  (EER mean=0.069, top-half=0.079)
+  xlsr features (112962, 8192) on: cuda:0
+Saved -> C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\models\voxcheck_model_2_xlsr.pt
+  wavlml features (112962, 8192) on: cuda:0
+Saved -> C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\models\voxcheck_model_3_wavlml.pt
+window aggregation: mean  (EER mean=0.048, top-half=0.054)
+E20 nested weights per fold: ['0.2/0.1/0.3/0.3/0.1', '0.2/0.1/0.3/0.3/0.1', '0.2/0.1/0.3/0.3/0.1', '0.2/0.1/0.3/0.3/0.1', '0.2/0.1/0.3/0.3/0.1']
+E20 Weighted ensemble E10×0.2 + E11×0.1 + E15×0.3 + E16×0.3 + E13×0.1  EER=0.046  EER(uz/en/ru)=0.039  (nested)
+
+Selected: E19 Ensemble E10 + E11 + E15 + E16  (uz/en/ru EER 0.041 is within 0.005 of the best (0.039) and the model is faster/smaller)
+Retraining selected model on all data ...
+C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\train.py:101: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
+  return torch.from_numpy(np.ascontiguousarray(mel)).to(DEV)
+  mel spectrograms on: cuda:0
+Saved -> C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\models\voxcheck_model_0.pt
+  wavlm features (112962, 4608) on: cuda:0
+Saved -> C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\models\voxcheck_model_1_wavlm.pt
+  xlsr features (112962, 8192) on: cuda:0
+Saved -> C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\models\voxcheck_model_2_xlsr.pt
+  wavlml features (112962, 8192) on: cuda:0
+Saved -> C:\Users\LENOVO\Desktop\семья\pulat\ai\VoxCheck\models\voxcheck_model_3_wavlml.pt
+window aggregation: mean  (EER mean=0.048, top-half=0.054)

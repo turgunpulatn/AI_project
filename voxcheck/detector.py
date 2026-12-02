@@ -1,10 +1,10 @@
 """Loads the saved model(s) (never retrains) and scores an audio file.
 
 models/model_meta.json -> "file" is one file or a comma-separated list (ensemble).
-  *_wavlm.pt -> frozen WavLM-Base+ features + our MLP
+  *_<encoder>.pt -> frozen speech-encoder features (WavLM-Base+ / XLS-R / WavLM-Large, voxcheck/ssl.py) + our MLP
   *.pt       -> VoxCNN on a log-mel or linear-frequency spectrogram ("feat" in the checkpoint)
   *.joblib   -> scikit-learn model on hand-crafted features
-Window probabilities are averaged over models, then aggregated per recording with the rule chosen
+Window probabilities are averaged over models ("weights" in the meta file: weighted average), then aggregated per recording with the rule chosen
 in training ("mean" or "top" = mean of the most AI-like half of the windows).
 """
 import json
@@ -30,7 +30,7 @@ class Detector:
     def __init__(self):
         meta_path = os.path.join(MODELS, "model_meta.json")
         if not os.path.exists(meta_path):
-            raise FileNotFoundError("No trained model. Run: python scripts/prepare_data.py && python train.py")
+            raise FileNotFoundError("No trained model. Run: python scripts/features/prepare_data.py && python train.py")
         with open(meta_path) as f:
             self.meta = json.load(f)
         self.agg = self.meta.get("agg", "mean")
@@ -46,8 +46,9 @@ class Detector:
                     from . import ssl
                     net = VoxMLP(ck["dim"])
                     net.load_state_dict(ck["state_dict"])
-                    ssl.load()                  # WavLM (GPU if available)
-                    self.members.append(("mlp", net.eval(), "wavlm"))
+                    enc = ck.get("feat", "wavlm")
+                    ssl.load(enc)               # frozen encoder (GPU if available)
+                    self.members.append(("mlp", net.eval(), enc))
                 else:
                     from .model import VoxCNN
                     net = VoxCNN(channels=tuple(ck["channels"]))
@@ -91,9 +92,9 @@ class Detector:
             if feat in ("mel", "lin"):
                 fn = A.logmel if feat == "mel" else A.linspec
                 f[feat] = torch.from_numpy(np.stack([fn(w) for w in wins])).unsqueeze(1)
-            elif feat == "wavlm":
+            elif feat in ("wavlm", "xlsr", "wavlml"):
                 from . import ssl
-                f[feat] = torch.from_numpy(ssl.embed(wins).astype(np.float32))
+                f[feat] = torch.from_numpy(ssl.embed(wins, name=feat).astype(np.float32))
             else:
                 f[feat] = np.stack([A.handcrafted(w) for w in wins])
         return f[feat]
@@ -108,6 +109,9 @@ class Detector:
                     scores.append(torch.sigmoid(m(x)).numpy())
             else:
                 scores.append(m.predict_proba(x)[:, 1])
+        w = self.meta.get("weights")             # optional ensemble weights (scripts/evaluate/ensemble_search.py)
+        if w and len(w) == len(scores):
+            return np.average(scores, axis=0, weights=w)
         return np.mean(scores, axis=0)
 
     def _playback_score(self, wins, f):

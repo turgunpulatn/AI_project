@@ -1,6 +1,6 @@
 """Import real human speech from LibriSpeech (openslr.org/12, CC BY 4.0) into dataset/human.
 
-  python scripts/import_librispeech.py --archive ../downloads_raw/dev-clean.tar.gz --per-speaker 25
+  python scripts/collect/import_librispeech.py --archive ../downloads_raw/dev-clean.tar.gz --per-speaker 25
 
 * keeps at most N utterances per speaker (balanced speakers)
 * only utterances of 2-15 s
@@ -17,7 +17,7 @@ from collections import defaultdict
 
 import soundfile as sf
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def main():

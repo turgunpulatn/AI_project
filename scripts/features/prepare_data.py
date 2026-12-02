@@ -10,7 +10,7 @@ dataset/human/*, dataset/ai/*   (any audio format)
 
 Label  : folder (human=0, ai=1).  Group / language / attack: from the file name, see voxcheck/meta.py.
 
-Usage:  python scripts/prepare_data.py --aug 2 --max-windows 3
+Usage:  python scripts/features/prepare_data.py --aug 2 --max-windows 3
 """
 import argparse
 import csv
@@ -21,7 +21,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 from voxcheck import audio as A  # noqa: E402
 from voxcheck.meta import ATTACK_NAMES, attack_of, group_of, lang_of, supported  # noqa: E402
@@ -32,7 +32,8 @@ PROC = os.path.join(ROOT, "dataset", "processed")
 
 
 def process(job):
-    path, label, file_id, n_aug, max_win = job
+    path, label, file_id, n_aug, max_win = job[:5]
+    wav_only = len(job) > 5 and job[5]          # scripts/features/extract_ssl.py only needs the waveforms
     rng = np.random.default_rng(file_id)
     out = {"mel": [], "lin": [], "hc": [], "wav": [], "aug": [], "info": None, "err": None}
     try:
@@ -52,6 +53,9 @@ def process(job):
             if max_win and len(ws) > max_win:  # evenly spaced subset keeps long files from dominating
                 ws = ws[np.linspace(0, len(ws) - 1, max_win).round().astype(int)]
             for w in ws:
+                if wav_only:
+                    out["wav"].append(w.astype(np.float16)); out["aug"].append(aug_id)
+                    continue
                 out["mel"].append(A.logmel(w).astype(np.float16))
                 out["lin"].append(A.linspec(w).astype(np.float16))
                 out["hc"].append(A.handcrafted(w))
@@ -91,7 +95,16 @@ def main():
     ap.add_argument("--no-wavlm", action="store_true", help="skip WavLM feature extraction")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     a = ap.parse_args()
+    jobs, metas, skipped_lang = build_jobs(a)
+    if not jobs:
+        sys.exit("No audio found in dataset/human or dataset/ai")
+    print(f"skipped {skipped_lang} files in unsupported languages (only uz / en / ru are used)")
+    print(f"{len(jobs)} files, {a.aug} augmented copies each, <= {a.max_windows} windows/version, {a.workers} workers")
+    run(a, jobs, metas)
 
+
+def build_jobs(a):
+    """The list of files to process. file_id seeds the augmentation, so the same arguments give the same windows."""
     jobs, metas, fid, skipped_lang = [], [], 0, 0
     for folder, label in LABELS.items():
         d = os.path.join(ROOT, "dataset", folder)
@@ -106,10 +119,10 @@ def main():
                 jobs.append((os.path.join(d, f), label, fid, a.aug * (a.boost if rare else 1), a.max_windows))
                 metas.append((group_of(f), lang_of(f), attack_of(f, label)))
                 fid += 1
-    if not jobs:
-        sys.exit("No audio found in dataset/human or dataset/ai")
-    print(f"skipped {skipped_lang} files in unsupported languages (only uz / en / ru are used)")
-    print(f"{len(jobs)} files, {a.aug} augmented copies each, <= {a.max_windows} windows/version, {a.workers} workers")
+    return jobs, metas, skipped_lang
+
+
+def run(a, jobs, metas):
 
     os.makedirs(PROC, exist_ok=True)
     raw_path, lin_raw_path = os.path.join(PROC, "mel.raw"), os.path.join(PROC, "lin.raw")

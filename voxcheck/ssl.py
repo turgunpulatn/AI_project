@@ -1,18 +1,32 @@
-"""Self-supervised speech features from WavLM-Base+ (Microsoft, MIT licence) - a REUSED, pretrained,
-FROZEN feature extractor. Only the small classifier on top is trained by the team (see train.py, E11).
+"""Self-supervised speech encoders - REUSED, pretrained, FROZEN feature extractors.
+Only the small classifiers on top are trained by the team (see train.py, E11 / E15 / E16).
 
-Per 2 s window: mean and standard deviation over time of hidden layers 4, 8 and 12
--> 6 x 768 = 4608 numbers. Lower/middle layers keep acoustic detail (vocoder / replay artefacts),
-the top layer keeps more phonetic information.
+  wavlm  : microsoft/wavlm-base-plus      (MIT, 94M,  English-only pretraining)
+  xlsr   : facebook/wav2vec2-xls-r-300m   (Apache-2.0, 300M, 128 languages incl. Uzbek and Russian)
+  wavlml : microsoft/wavlm-large          (MIT, 316M, English-only pretraining)
+
+Per 2 s window: mean and standard deviation over time of a few hidden layers.
+Lower/middle layers keep acoustic detail (vocoder / replay artefacts), higher layers more phonetic information.
 """
 import numpy as np
 
-MODEL_ID = "microsoft/wavlm-base-plus"
-LAYERS = (4, 8, 12)
-DIM = 2 * len(LAYERS) * 768
+ENCODERS = {
+    "wavlm": ("microsoft/wavlm-base-plus", (4, 8, 12), 768),
+    "xlsr": ("facebook/wav2vec2-xls-r-300m", (4, 8, 12, 16), 1024),
+    "wavlml": ("microsoft/wavlm-large", (4, 8, 12, 16), 1024),
+}
 
-_model = None
+# backward compatible names (WavLM-Base+)
+MODEL_ID, LAYERS, _H = ENCODERS["wavlm"]
+DIM = 2 * len(LAYERS) * _H
+
+_models = {}
 _device = None
+
+
+def dim(name="wavlm"):
+    _, layers, hidden = ENCODERS[name]
+    return 2 * len(layers) * hidden
 
 
 def available():
@@ -20,22 +34,26 @@ def available():
     return importlib.util.find_spec("transformers") is not None
 
 
-def load(device=None):
-    global _model, _device
-    if _model is None:
+def load(name="wavlm", device=None):
+    global _device
+    if name not in _models:
         import torch
-        from transformers import WavLMModel
-        _device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        _model = WavLMModel.from_pretrained(MODEL_ID).to(_device).eval()
+        from transformers import AutoModel
+        _device = _device or device or ("cuda" if torch.cuda.is_available() else "cpu")
+        m = AutoModel.from_pretrained(ENCODERS[name][0]).to(_device).eval()
         if _device == "cuda":
-            _model = _model.half()
-    return _model
+            m = m.half()
+        _models[name] = m
+    return _models[name]
 
 
-def embed(windows, batch=48):
-    """windows: (N, 32000) float32 at 16 kHz -> (N, DIM) float16"""
+def embed(windows, batch=48, name="wavlm"):
+    """windows: (N, 32000) float32 at 16 kHz -> (N, dim(name)) float16"""
     import torch
-    m = load()
+    m = load(name)
+    layers = ENCODERS[name][1]
+    if ENCODERS[name][2] > 768:
+        batch = min(batch, 24)
     out = []
     for i in range(0, len(windows), batch):
         x = torch.from_numpy(np.ascontiguousarray(windows[i:i + batch], dtype=np.float32))
@@ -44,8 +62,8 @@ def embed(windows, batch=48):
         with torch.inference_mode():
             hs = m(x, output_hidden_states=True).hidden_states
         feats = []
-        for layer in LAYERS:
+        for layer in layers:
             h = hs[layer].float()
             feats += [h.mean(1), h.std(1)]
         out.append(torch.cat(feats, 1).cpu().numpy().astype(np.float16))
-    return np.concatenate(out) if out else np.zeros((0, DIM), np.float16)
+    return np.concatenate(out) if out else np.zeros((0, dim(name)), np.float16)

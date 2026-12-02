@@ -119,6 +119,27 @@ class Specs:
         return self.t
 
 
+class Embs:
+    """Frozen-encoder features by name (voxcheck/ssl.py ENCODERS: wavlm / xlsr / wavlml), one on the GPU at a time."""
+
+    def __init__(self, proc):
+        from voxcheck import ssl
+        self.paths = {e: os.path.join(proc, f"{e}.npy") for e in ssl.ENCODERS}
+        self.name, self.t = None, None
+
+    def has(self, name):
+        return os.path.exists(self.paths.get(name, ""))
+
+    def get(self, name):
+        if name != self.name:
+            self.t = None
+            if DEV == "cuda":
+                torch.cuda.empty_cache()
+            self.t, self.name = to_source(np.load(self.paths[name])), name
+            print(f"  {name} features {tuple(self.t.shape)} on: {self.t.device}", flush=True)
+        return self.t
+
+
 def train_cnn(X, y, cfg, epochs, seed=0, rows=None):
     """X: numpy array or tensor from to_source(); rows: which rows of X to train on (y is already rows-aligned)."""
     torch.manual_seed(seed)
@@ -222,6 +243,10 @@ EXPERIMENTS = [
      {"channels": (32, 64, 128, 256), "specaug": True}, "2x channels (more capacity)"),
     ("E11", "WavLM-Base+ (pretrained, frozen) + own MLP", "mlp", "wavlm", True, {},
      "self-supervised speech features (reused) + our classifier"),
+    ("E15", "XLS-R 300M (pretrained, frozen, 128 languages) + own MLP", "mlp", "xlsr", True, {},
+     "multilingual encoder: its pretraining includes Uzbek and Russian"),
+    ("E16", "WavLM-Large (pretrained, frozen) + own MLP", "mlp", "wavlml", True, {},
+     "3x bigger WavLM"),
     ("E13", "VoxCNN-wide (own) on linear-frequency spectrogram + aug", "cnn", "lin", True,
      {"channels": (32, 64, 128, 256), "specaug": True}, "linear bands keep high-frequency TTS/vocoder artefacts (LFCC front-end)"),
 ]
@@ -248,13 +273,17 @@ def main():
     lin_path = os.path.join(proc, "lin.npy")
     lin = np.load(lin_path, mmap_mode="r") if os.path.exists(lin_path) else None
     specs = Specs({"mel": mel, "lin": lin})
-    emb_src = None
-    if os.path.exists(os.path.join(proc, "wavlm.npy")) and not a.reselect:
-        emb_src = to_source(np.load(os.path.join(proc, "wavlm.npy")))
-        print(f"WavLM features {tuple(emb_src.shape)} on: {emb_src.device}")
+    embs = Embs(proc)
     if a.reselect:
         c = joblib.load(os.path.join(ROOT, "results", "cv_cache.joblib"))
-        return finish(c["rows"], c["oof"], c["k"], a, data=(mel, hc, y, aug, file_, rec, lang, attack), srcs=specs)
+        if not any(r["id"] == "E20" for r in c["rows"]):          # cache from before E20 existed
+            w_row = weighted_ensemble(c["rows"], c["oof"], c["k"], y, group, hc, rec, lang)
+            if w_row:
+                c["rows"].append(w_row)
+                print(f"E20 {w_row['approach']}  EER={w_row['eer']:.3f}  EER(uz/en/ru)={w_row['eer_focus']:.3f}  (nested)")
+                joblib.dump(c, os.path.join(ROOT, "results", "cv_cache.joblib"))
+        return finish(c["rows"], c["oof"], c["k"], a, data=(mel, hc, y, aug, file_, rec, lang, attack), srcs=specs,
+                      embs=embs)
     print(f"windows={len(y)}  files={len(np.unique(file_))}  human={int((y == 0).sum())}  ai={int((y == 1).sum())}"
           f"  device={DEV}")
 
@@ -289,14 +318,15 @@ def main():
     for eid, name, kind, feat, use_aug, cfg, changed in EXPERIMENTS:
         if a.only and eid not in a.only:
             continue
-        if kind == "mlp" and emb_src is None:
-            print(f"{eid} skipped (no dataset/processed/wavlm.npy)")
+        if kind == "mlp" and not embs.has(feat):
+            print(f"{eid} skipped (no dataset/processed/{feat}.npy)")
             continue
         if feat == "lin" and lin is None:
             print(f"{eid} skipped (no dataset/processed/lin.npy)")
             continue
         spec_src = None                                   # drop the old reference so Specs can free GPU memory
         spec_src = specs.get(feat) if kind == "cnn" else None
+        emb_src = embs.get(feat) if kind == "mlp" else None
         t0 = time.time()
         fold_m, ys, ps, fps, rs = [], [], [], [], []
         for tr, te in folds:
@@ -332,7 +362,8 @@ def main():
                 t = time.perf_counter(); m.predict_proba(hc[:1]); ms_list.append((time.perf_counter() - t) * 1000)
             ms = float(np.median(ms_list)); params = "-"
         elif kind == "mlp":
-            ms, params = 25.0, f"94M frozen + {sum(p_.numel() for p_ in m.parameters()) / 1e3:.0f}k"  # WavLM on GPU dominates
+            big = {"wavlm": ("94M", 25.0), "xlsr": ("300M", 70.0), "wavlml": ("316M", 70.0)}[feat]   # encoder on GPU dominates
+            ms, params = big[1], f"{big[0]} frozen + {sum(p_.numel() for p_ in m.parameters()) / 1e3:.0f}k"
         else:
             ms_list = []
             with torch.no_grad():
@@ -376,7 +407,8 @@ def main():
         print(f"{eid} {r['approach']:38s} acc={r['acc']:.3f} f1={r['f1']:.3f} auc={r['auc']:.3f} "
               f"EER={r['eer']:.3f}  EER(uz/en/ru)={eer_focus:.3f}  EER(top-half)={eer_top:.3f}")
 
-    sk_r, mlp_r = best_of("sk"), best_of("mlp")
+    sk_r = best_of("sk")
+    mlp_r = next((r for r in rows if r["id"] == "E11"), None) or best_of("mlp")   # E12 = CNN + WavLM-Base+, as before
     cnn_r = min((r for r in rows if r["kind"] == "cnn" and r["feat"] == "mel" and not np.isnan(r["eer"])),
                 key=lambda r: r["eer"], default=None)            # best mel CNN (keeps E9 / E12 comparable to before)
     lin_r = next((r for r in rows if r["kind"] == "cnn" and r["feat"] == "lin"), None)
@@ -386,10 +418,71 @@ def main():
         ensemble("E12", [cnn_r, mlp_r], "average of our CNN + WavLM classifier")
     if cnn_r and lin_r and mlp_r:
         ensemble("E14", [cnn_r, lin_r, mlp_r], "average of mel CNN + linear-spectrogram CNN + WavLM classifier")
+    new_ssl = [r for r in rows if r["kind"] == "mlp" and r["id"] in ("E15", "E16")]
+    for eid, r in zip(("E17", "E18"), new_ssl):
+        if cnn_r:
+            ensemble(eid, [cnn_r, r], f"average of our CNN + {r['approach'].split(' (')[0]} classifier")
+    all_ssl = [r for r in rows if r["kind"] == "mlp"]
+    if cnn_r and len(all_ssl) > 1:
+        ensemble("E19", [cnn_r] + all_ssl, "average of our CNN + every frozen-encoder classifier")
 
+    w_row = weighted_ensemble(rows, oof, k, y, split_groups, hc, rec, lang)
+    if w_row:
+        rows.append(w_row)
+        print(f"E20 {w_row['approach']:38s} acc={w_row['acc']:.3f} auc={w_row['auc']:.3f} EER={w_row['eer']:.3f}  "
+              f"EER(uz/en/ru)={w_row['eer_focus']:.3f}  (nested)")
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
     joblib.dump({"rows": rows, "oof": oof, "k": k}, os.path.join(ROOT, "results", "cv_cache.joblib"))
-    finish(rows, oof, k, a, data=(mel, hc, y, aug, file_, rec, lang, attack), emb=emb_src, srcs=specs)
+    emb_src = None
+    finish(rows, oof, k, a, data=(mel, hc, y, aug, file_, rec, lang, attack), srcs=specs, embs=embs)
+
+
+def weighted_ensemble(rows, oof, k, y, group, hc, rec, lang, step=0.1):
+    """E20: weighted average of the strong models. Weights are a grid search (multiples of `step`), scored NESTED:
+    the weights used on each test fold are chosen on the other folds only, so the EER is not tuned on its own test data.
+    Works on the out-of-fold recording scores (= window average, as the ensembles use mean aggregation)."""
+    import itertools
+    from voxcheck.meta import FOCUS_LANGS
+    cand = [r for r in rows if r["id"] in ("E10", "E13", "E11", "E15", "E16") and r["id"] in oof]
+    if len(cand) < 2:
+        return None
+    y0, _, rec0 = oof[cand[0]["id"]]
+    P = np.stack([oof[r["id"]][1] for r in cand], 1)
+    assert all((oof[r["id"]][2] == rec0).all() for r in cand)
+    folds = list(StratifiedGroupKFold(n_splits=k, shuffle=True, random_state=42).split(hc, y, group))
+    fold_of = np.empty(len(rec0), int)
+    pos = {r_: i for i, r_ in enumerate(rec0)}
+    for f, (_, te) in enumerate(folds):
+        for r_ in np.unique(rec[te]):
+            fold_of[pos[r_]] = f
+    uniq, first = np.unique(rec, return_index=True)
+    focus = np.isin(lang[first][np.searchsorted(uniq, rec0)], list(FOCUS_LANGS))
+    n_steps = int(round(1 / step))
+    W = np.array([list(c) + [n_steps - sum(c)] for c in itertools.product(range(n_steps + 1), repeat=len(cand) - 1)
+                  if sum(c) <= n_steps], float) / n_steps
+    masks = [(fold_of == f) & focus for f in range(k)]
+    S = np.array([[eer(y0[m], P[m] @ w) for m in masks] for w in W])          # focus EER per weight vector and fold
+    picked = [W[np.argmin(np.delete(S, f, 1).mean(1))] for f in range(k)]
+    fold_m, foc = [], []
+    for f, w in enumerate(picked):
+        m = fold_of == f
+        fold_m.append(metrics(y0[m], P[m] @ w))
+        foc.append(eer(y0[masks[f]], P[masks[f]] @ w))
+    w_all = W[np.argmin(S.mean(1))]
+    mem = [(r, float(w)) for r, w in zip(cand, w_all) if w > 0]
+    res = {k_: float(np.nanmean([f_[k_] for f_ in fold_m])) for k_ in fold_m[0]}
+    p_all = np.empty(len(rec0))
+    for f, w in enumerate(picked):
+        p_all[fold_of == f] = P[fold_of == f] @ w
+    oof["E20"] = (y0, p_all, rec0)
+    print("E20 nested weights per fold:", ["/".join(f"{x:.1f}" for x in w) for w in picked])
+    return dict(id="E20", approach="Weighted ensemble " + " + ".join(f"{r['id']}×{w:.1f}" for r, w in mem),
+                changed="weights chosen on the other folds (nested grid search)", eer_focus=float(np.mean(foc)),
+                acc=res["acc"], f1=res["f1"], auc=res["auc"], eer=res["eer"],
+                eer_std=float(np.nanstd([f_["eer"] for f_ in fold_m])), eer_top=float("nan"),
+                params=" + ".join(str(r["params"]) for r, _ in mem),
+                ms_per_window=round(sum(r["ms_per_window"] for r, _ in mem), 2), train_s=0, kind="ens", feat="ens",
+                use_aug=True, cfg={}, members=[r for r, _ in mem], weights=[w for _, w in mem])
 
 
 def _sel_eer(r):
@@ -437,7 +530,7 @@ def breakdown(yb, pb, rb, rec, lang, attack):
     return md
 
 
-def finish(rows, oof, k, a, data, emb=None, srcs=None):
+def finish(rows, oof, k, a, data, srcs=None, embs=None):
     mel, hc, y, aug, file_, rec, lang, attack = data
     best, min_eer = select(rows, a.tol)
     why = (f"lowest EER on uz/en/ru = {_sel_eer(best):.3f}" if _sel_eer(best) == min_eer else
@@ -498,11 +591,11 @@ def finish(rows, oof, k, a, data, emb=None, srcs=None):
             joblib.dump(m, path)
         elif r["kind"] == "mlp":
             from voxcheck import ssl
-            src = emb if emb is not None else to_source(np.load(os.path.join(ROOT, "dataset", "processed", "wavlm.npy")))
-            m = train_mlp(src, y[idx], a.epochs, rows=idx)
-            path = os.path.join(ROOT, "models", f"voxcheck_model{suffix}_wavlm.pt")
-            torch.save({"kind": "mlp", "dim": ssl.DIM, "ssl": ssl.MODEL_ID, "layers": list(ssl.LAYERS),
-                        "state_dict": m.cpu().state_dict()}, path)
+            enc = r["feat"]
+            m = train_mlp(embs.get(enc), y[idx], a.epochs, rows=idx)
+            path = os.path.join(ROOT, "models", f"voxcheck_model{suffix}_{enc}.pt")
+            torch.save({"kind": "mlp", "feat": enc, "dim": ssl.dim(enc), "ssl": ssl.ENCODERS[enc][0],
+                        "layers": list(ssl.ENCODERS[enc][1]), "state_dict": m.cpu().state_dict()}, path)
         else:
             m = train_cnn(srcs.get(r["feat"]), y[idx], r["cfg"], a.epochs, rows=idx)
             path = os.path.join(ROOT, "models", f"voxcheck_model{suffix}.pt")
@@ -519,7 +612,7 @@ def finish(rows, oof, k, a, data, emb=None, srcs=None):
     agg = "top" if best.get("eer_top", 1) < best["eer"] else "mean"
     print(f"window aggregation: {agg}  (EER mean={best['eer']:.3f}, top-half={best.get('eer_top', float('nan')):.3f})")
     meta.update(file=path, trained_on_windows=n_idx, folds=k, agg=agg, eer_top=best.get("eer_top"),
-                eer_focus=best.get("eer_focus"),
+                eer_focus=best.get("eer_focus"), weights=best.get("weights"),
                 n_files=int(len(np.unique(file_))), trained_at=time.strftime("%Y-%m-%d %H:%M"))
     json.dump(meta, open(os.path.join(ROOT, "models", "model_meta.json"), "w"), indent=2)
 

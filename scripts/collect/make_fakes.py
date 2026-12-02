@@ -1,7 +1,7 @@
 """Create MANIPULATED voices (label = ai) from real human recordings: the "changed voice" attacks
 used in phone fraud, made by the team with signal processing.
 
-  python scripts/make_fakes.py --fraction 0.3
+  python scripts/collect/make_fakes.py --fraction 0.3
 
 Attacks (one random attack per selected recording):
   vcpitch    pitch shift +-3..8 semitones, formants move with it      (typical voice-changer app)
@@ -23,7 +23,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 from voxcheck import audio as A  # noqa: E402
 from voxcheck.meta import group_of  # noqa: E402

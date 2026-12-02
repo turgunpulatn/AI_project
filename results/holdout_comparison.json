@@ -12,22 +12,7 @@
   "acc ai-tts": 1.0,
   "acc ai-vc": 0.9743589743589743,
   "acc ai-xtts": null,
-  "folder": "v2 (previous model)"
- },
- {
-  "approach": "Ensemble E10 + E11",
-  "EER all": 0.01222420989862849,
-  "EER clean": 0.0,
-  "EER speaker-replay": 0.020572450805008913,
-  "acc all": 0.9880952380952381,
-  "acc uz": 1.0,
-  "acc ru": 1.0,
-  "acc en": 0.9888888888888889,
-  "acc human": 1.0,
-  "acc ai-tts": 1.0,
-  "acc ai-vc": 0.9743589743589743,
-  "acc ai-xtts": null,
-  "folder": "v3 with noise-gate/distant augmentations (rejected)"
+  "folder": "v2"
  },
  {
   "approach": "Ensemble E10 + E11",
@@ -42,6 +27,21 @@
   "acc ai-tts": 1.0,
   "acc ai-vc": 0.9743589743589743,
   "acc ai-xtts": null,
-  "folder": "v3 (current model)"
+  "folder": "v3 (previous model, E12)"
+ },
+ {
+  "approach": "Ensemble E10 + E11 + E15 + E16",
+  "EER all": 0.0,
+  "EER clean": 0.0,
+  "EER speaker-replay": 0.0,
+  "acc all": 1.0,
+  "acc uz": 1.0,
+  "acc ru": 1.0,
+  "acc en": 1.0,
+  "acc human": 1.0,
+  "acc ai-tts": 1.0,
+  "acc ai-vc": 1.0,
+  "acc ai-xtts": null,
+  "folder": "v4 (current model, E19)"
  }
 ]

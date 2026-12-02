@@ -1,7 +1,7 @@
 """Fair comparison of model versions on a HOLDOUT set that no model was trained on.
 
-  python scripts/holdout_eval.py --build                      # create ../downloads_raw/holdout once
-  python scripts/holdout_eval.py --models models models_backup_2227
+  python scripts/evaluate/holdout_eval.py --build                      # create ../downloads_raw/holdout once
+  python scripts/evaluate/holdout_eval.py --models models models_backup_2227
 
 Holdout (focus languages uz / ru / en):
   human : FLEURS dev utterances that were NOT imported into dataset/
@@ -19,9 +19,9 @@ import sys
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "scripts"))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "collect"))
 from voxcheck import audio as A  # noqa: E402
 
 HOLD = os.environ.get("VOX_HOLDOUT", os.path.join(os.path.dirname(ROOT), "downloads_raw", "holdout"))

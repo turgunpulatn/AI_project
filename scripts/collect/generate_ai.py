@@ -13,12 +13,12 @@ say the same kind of sentences in the same languages. Languages without a native
 related-language voices (kk, ru) - like a scammer using the closest available voice.
 
 File names: see voxcheck/meta.py.   Usage:
-  python scripts/generate_ai.py --engine edge  --per-lang 150
-  python scripts/generate_ai.py --engine gtts  --per-lang 50
-  python scripts/generate_ai.py --engine piper --per-voice 50
-  python scripts/generate_ai.py --engine xtts  --per-lang 40
-  python scripts/generate_ai.py --engine edge-extra --per-voice 25 --langs ru uz
-  python scripts/generate_ai.py --engine piper --per-voice 30 --voices en_US-joe-medium ...
+  python scripts/collect/generate_ai.py --engine edge  --per-lang 150
+  python scripts/collect/generate_ai.py --engine gtts  --per-lang 50
+  python scripts/collect/generate_ai.py --engine piper --per-voice 50
+  python scripts/collect/generate_ai.py --engine xtts  --per-lang 40
+  python scripts/collect/generate_ai.py --engine edge-extra --per-voice 25 --langs ru uz
+  python scripts/collect/generate_ai.py --engine piper --per-voice 30 --voices en_US-joe-medium ...
 """
 import argparse
 import asyncio
@@ -32,7 +32,7 @@ import sys
 import tempfile
 import urllib.request
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 from voxcheck.meta import LANGS  # noqa: E402
 
@@ -243,7 +243,7 @@ def gtts(per_lang, rnd, langs):
 
 
 # ------------------------------------------------------------------ PIPER
-# Piper voices kept OUT of training: scripts/unseen_eval.py tests on them
+# Piper voices kept OUT of training: scripts/evaluate/unseen_eval.py tests on them
 PIPER_HELDOUT = {"ru_RU-irina-medium", "ru_RU-ruslan-medium", "en_US-amy-medium", "en_US-ryan-medium",
                  "en_US-lessac-medium", "en_US-kristin-medium"}
 
