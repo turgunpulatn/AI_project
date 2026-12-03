@@ -12,7 +12,7 @@ Outputs (one row per window, same order everywhere):
 The label is the folder (human = 0, ai = 1); group, language and attack come from the file name (voxcheck/data.py).
 Each file's augmentation is seeded with its file id, so the same dataset always gives the same windows.
 
-    python scripts/prepare_data.py            (~1.5 h for 19k files on an RTX 4060)
+    python scripts/prepare_data.py            (~35 min for 19k files on an RTX 4060)
 """
 import argparse
 import csv

@@ -1,19 +1,24 @@
 {
-  "id": "E19",
-  "approach": "Ensemble E10 + E11 + E15 + E16",
+  "id": "E20",
+  "approach": "Weighted ensemble E10\u00d70.2 + E15\u00d70.3 + E16\u00d70.3 + E13\u00d70.2",
   "kind": "ens",
   "feat": "ens",
-  "acc": 0.9494901865014084,
-  "f1": 0.9480589093136919,
-  "auc": 0.9888958901579432,
-  "eer": 0.04824885693864499,
-  "file": "voxcheck_model_0.pt,voxcheck_model_1_wavlm.pt,voxcheck_model_2_xlsr.pt,voxcheck_model_3_wavlml.pt",
-  "trained_on_windows": 112962,
-  "folds": 5,
+  "acc": 0.9510080046028886,
+  "f1": 0.9497201245541153,
+  "auc": 0.9892689544626541,
+  "eer": 0.047404832919043405,
+  "eer_focus": 0.04071141557569621,
+  "eer_top": 0.05140398235529721,
+  "file": "voxcheck_model_0_mel.pt,voxcheck_model_1_xlsr.pt,voxcheck_model_2_wavlml.pt,voxcheck_model_3_lin.pt",
+  "weights": [
+    0.2,
+    0.3,
+    0.3,
+    0.2
+  ],
   "agg": "mean",
-  "eer_top": 0.053734268963192756,
-  "eer_focus": 0.04147447932906663,
-  "weights": null,
+  "folds": 5,
+  "trained_on_windows": 112962,
   "n_files": 19128,
-  "trained_at": "2026-12-02 20:20"
+  "trained_at": "2026-12-04 01:24"
 }

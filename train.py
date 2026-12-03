@@ -142,7 +142,7 @@ class Scorer:
         mic = (lang == "team") & (rec % 100 == 0)          # the team's real microphone recordings, original version
         res.update(eer_std=float(np.nanstd([f["eer"] for f in per_fold])), eer_top=float(np.nanmean(top)),
                    eer_focus=float(np.mean(langs_eer)),
-                   eer_mic=eer(y[mic], p[mic]) if len(set(y[mic])) == 2 else float("nan"))
+                   eer_mic=eer(y[mic], p[mic]) if len(set(y[mic])) == 2 and np.ptp(p[mic]) > 0 else float("nan"))
         return res, (y, p, rec)
 
 
