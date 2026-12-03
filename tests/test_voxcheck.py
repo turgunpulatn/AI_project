@@ -53,27 +53,19 @@ def test_decode_resamples_any_rate():
 
 def test_augment_keeps_length_roughly():
     y = _tone(3)
-    z = A.augment(y, np.random.default_rng(1))
+    from voxcheck.augment import augment
+    z = augment(y, np.random.default_rng(1))
     assert abs(len(z) - len(y)) < 0.1 * A.SR and np.isfinite(z).all()
 
 
-def test_noise_gate_and_translit():
-    """Noise suppression removes the background but keeps the speech; Uzbek Latin -> Cyrillic spelling."""
-    rng = np.random.default_rng(0)
-    speech = np.concatenate([_tone(1), np.zeros(A.SR, np.float32), _tone(1)])   # word - pause - word
-    y = speech + 0.01 * rng.standard_normal(len(speech)).astype(np.float32)
-    z = A.noise_gate(y, rng)
-    assert len(z) == len(y) and np.isfinite(z).all()
-    rms = lambda v: float(np.sqrt(np.mean(v ** 2)))
-    pause, word = slice(A.SR + 2000, 2 * A.SR - 2000), slice(0, A.SR - 2000)
-    assert rms(z[pause]) < 0.3 * rms(y[pause])                       # background in the pause much quieter
-    assert rms(z[word]) > 0.8 * rms(y[word])                         # speech kept
-    from voxcheck.translit import uz_to_cyrillic
+def test_translit():
+    """Uzbek Latin -> Cyrillic spelling (for TTS voices that only read Cyrillic)."""
+    from voxcheck.data import uz_to_cyrillic
     assert uz_to_cyrillic("Ertaga men esa o'qiyman") == "эртага мен эса ўқийман"
 
 
 def test_meta_parsing():
-    from voxcheck.meta import attack_of, group_of, lang_of
+    from voxcheck.data import attack_of, group_of, lang_of
     cases = [  # file, label, group, lang, attack
         ("ls-1272__1272-128104-0000.flac", 0, "ls-1272", "en", "human"),
         ("fl-uz-s1591__4967621184651376579.wav", 0, "fl-uz-s1591", "uz", "human"),
@@ -91,19 +83,23 @@ def test_meta_parsing():
         assert (group_of(f), lang_of(f), attack_of(f, lab)) == (g, lg, att), f
 
 
-def test_encoder_registry():
-    """Frozen encoders: feature sizes must match what train.py saves and what the detector computes."""
-    from voxcheck import ssl
-    assert ssl.dim("wavlm") == ssl.DIM == 4608
-    assert ssl.dim("xlsr") == ssl.dim("wavlml") == 8192
-    src = open(os.path.join(ROOT, "voxcheck", "detector.py"), encoding="utf-8").read()
-    assert all(f'"{e}"' in src for e in ssl.ENCODERS)
+def test_saved_models_load():
+    """Every saved model file loads, and its input is something the detector can compute."""
+    from voxcheck.audio import SPECTROGRAMS
+    from voxcheck.models import ENCODERS, encoder_dim, load_checkpoint
+    assert encoder_dim("wavlm") == 4608 and encoder_dim("xlsr") == encoder_dim("wavlml") == 8192
+    models = os.path.join(ROOT, "models")
+    for f in os.listdir(models):
+        if f.endswith(".pt") and "candidate" not in f:
+            net, feat = load_checkpoint(os.path.join(models, f))
+            assert feat in SPECTROGRAMS or feat in ENCODERS, (f, feat)
 
 
 def test_replay_and_spec_augment():
     import torch
-    from voxcheck.model import spec_augment
-    z = A.replay(_tone(3), np.random.default_rng(0))
+    from voxcheck.augment import replay
+    from voxcheck.models import spec_augment
+    z = replay(_tone(3), np.random.default_rng(0))
     assert len(z) == 3 * A.SR and np.isfinite(z).all()
     x = torch.ones(4, 1, A.N_MELS, 201)
     m = spec_augment(x)

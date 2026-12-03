@@ -1,5 +1,5 @@
 # ---- data: large or personal, never in git ----
-# dataset/ = all audio (~18k files, incl. team voice recordings = personal data) + processed features.
+# dataset/ = all audio (~19k files, incl. team voice recordings = personal data) + processed features.
 # Rebuild with the commands in README; share recordings through a private drive, not this repo.
 dataset/
 static/samples/human-*
@@ -8,10 +8,6 @@ test_audio/unseen_fakes/
 
 # ---- downloaded tools: ffmpeg + cloudflared (~160 MB, see README) ----
 tools/
-
-# ---- training leftovers ----
-models_backup*/
-results/cv_cache.joblib
 
 # ---- python / editor ----
 __pycache__/

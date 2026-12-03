@@ -1,7 +1,7 @@
 """Create MANIPULATED voices (label = ai) from real human recordings: the "changed voice" attacks
 used in phone fraud, made by the team with signal processing.
 
-  python scripts/collect/make_fakes.py --fraction 0.3
+  python scripts/make_fakes.py --fraction 0.3
 
 Attacks (one random attack per selected recording):
   vcpitch    pitch shift +-3..8 semitones, formants move with it      (typical voice-changer app)
@@ -23,13 +23,12 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from voxcheck import audio as A  # noqa: E402
-from voxcheck.meta import group_of  # noqa: E402
+from voxcheck.data import AUDIO_EXT, group_of  # noqa: E402
 
 ATTACKS = [("vcpitch", 0.30), ("vcgender", 0.25), ("vcclassic", 0.15), ("vocoder", 0.20), ("vcrobot", 0.10)]
-EXTS = (".wav", ".mp3", ".flac", ".ogg", ".webm", ".m4a")
 
 
 def ffmpeg_filter(y, af):
@@ -85,7 +84,7 @@ def main():
     a = ap.parse_args()
     hum_dir, out_dir = os.path.join(ROOT, "dataset", "human"), os.path.join(ROOT, "dataset", "ai")
     os.makedirs(out_dir, exist_ok=True)
-    files = sorted(f for f in os.listdir(hum_dir) if f.lower().endswith(EXTS))
+    files = sorted(f for f in os.listdir(hum_dir) if f.lower().endswith(AUDIO_EXT))
     # Re-runnable: a source that already has a fake is never faked again, and new sources are added only
     # until `fraction` of all human files is faked (before, every run picked a NEW random 30% once the
     # file list changed, so fakes kept piling up as the team added recordings).

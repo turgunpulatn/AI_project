@@ -12,13 +12,13 @@ Text: texts/sentences.txt + texts/tts_texts_<lang>*.txt (FLEURS / LibriSpeech tr
 say the same kind of sentences in the same languages. Languages without a native voice (ky, tg) are read by
 related-language voices (kk, ru) - like a scammer using the closest available voice.
 
-File names: see voxcheck/meta.py.   Usage:
-  python scripts/collect/generate_ai.py --engine edge  --per-lang 150
-  python scripts/collect/generate_ai.py --engine gtts  --per-lang 50
-  python scripts/collect/generate_ai.py --engine piper --per-voice 50
-  python scripts/collect/generate_ai.py --engine xtts  --per-lang 40
-  python scripts/collect/generate_ai.py --engine edge-extra --per-voice 25 --langs ru uz
-  python scripts/collect/generate_ai.py --engine piper --per-voice 30 --voices en_US-joe-medium ...
+File names: see voxcheck/data.py.   Usage:
+  python scripts/generate_ai.py --engine edge  --per-lang 150
+  python scripts/generate_ai.py --engine gtts  --per-lang 50
+  python scripts/generate_ai.py --engine piper --per-voice 50
+  python scripts/generate_ai.py --engine xtts  --per-lang 40
+  python scripts/generate_ai.py --engine edge-extra --per-voice 25 --langs ru uz
+  python scripts/generate_ai.py --engine piper --per-voice 30 --voices en_US-joe-medium ...
 """
 import argparse
 import asyncio
@@ -32,9 +32,9 @@ import sys
 import tempfile
 import urllib.request
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from voxcheck.meta import LANGS  # noqa: E402
+from voxcheck.data import LANGS  # noqa: E402
 
 OUT = os.path.join(ROOT, "dataset", "ai")
 LANG_ORDER = ["uz", "ru", "en"]   # supported languages (older runs used 14)
@@ -243,7 +243,7 @@ def gtts(per_lang, rnd, langs):
 
 
 # ------------------------------------------------------------------ PIPER
-# Piper voices kept OUT of training: scripts/evaluate/unseen_eval.py tests on them
+# Piper voices kept OUT of training: scripts/evaluate.py tests on them
 PIPER_HELDOUT = {"ru_RU-irina-medium", "ru_RU-ruslan-medium", "en_US-amy-medium", "en_US-ryan-medium",
                  "en_US-lessac-medium", "en_US-kristin-medium"}
 
@@ -310,7 +310,7 @@ PIPER_CROSS = {
 def piper_cross(per_voice, rnd, langs):
     import wave
     from piper import PiperVoice, SynthesisConfig
-    from voxcheck.translit import uz_to_cyrillic
+    from voxcheck.data import uz_to_cyrillic
     for lang in langs:
         pool = texts(lang)
         for spec in PIPER_CROSS.get(lang, []):
