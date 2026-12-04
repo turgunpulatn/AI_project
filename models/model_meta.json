@@ -1,6 +1,6 @@
 {
   "id": "E20",
-  "approach": "Weighted ensemble E10\u00d70.2 + E15\u00d70.3 + E16\u00d70.3 + E13\u00d70.2",
+  "approach": "Weighted ensemble 0.2 E10 + 0.3 E15 + 0.3 E16 + 0.2 E13",
   "kind": "ens",
   "feat": "ens",
   "acc": 0.9510080046028886,

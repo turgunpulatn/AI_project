@@ -9,10 +9,15 @@ real person) played into a microphone is a replay attack.
 Every example (both classes) also gets a random codec + noise, so the detector cannot use those as cues.
 
 Compared with grouped 5-fold CV: P1 our VoxCNN on log-mel, P2 our MLP on WavLM-Base+ features.
-Chosen by the EER on the REAL recordings only (what the demo faces).
+
+It also sets the app's rule for MICROPHONE input. On live microphone audio the main voice model does not work
+(it learned clean digital fakes), while this detector does: for a recording made with the microphone, "played
+from a device" is the verdict. Its threshold is calibrated on the REAL recordings (out-of-fold scores), and the
+model is chosen and judged by the same number the app depends on: its accuracy per real recording
+("mic accuracy" = mean of live voices accepted and replays caught, estimated nested).
 
     python train_playback.py
-A model that is worse than the one in use (or above the EER limit) is saved as models/playback_candidate.pt
+A model below the accuracy limit, or worse than the one in use, is saved as models/playback_candidate.pt
 and never replaces models/playback.pt.
 """
 import argparse
@@ -25,7 +30,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from sklearn.metrics import roc_auc_score
-from sklearn.model_selection import StratifiedGroupKFold
+from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 
 from voxcheck import audio as A
 from voxcheck.augment import codec_and_noise, laptop_mic, phone_speaker, replay, room
@@ -130,19 +135,43 @@ def cross_validate(W, Y, K, G, epochs):
             for g, p in zip(G[phone], oof[phone]):
                 clips.setdefault(g, []).append(p)
             r.update(phone_mic_caught=float(np.mean([np.mean(v) >= .5 for v in clips.values()])), phone_mic_clips=len(clips))
-        res[name] = (kind, X, r)
+        res[name] = (kind, X, r, oof)
         print(name, {k: round(v, 3) for k, v in r.items()}, flush=True)
     return res
 
 
+def calibrate_mic(p, y, kind, files):
+    """Threshold on the playback score of a REAL microphone recording (mean of its windows) that best separates
+    live voices from replays (balanced accuracy). Its accuracy is estimated nested: threshold fitted on 4/5 of the
+    recordings and tested on the other 1/5, 20 repeats, so it is not tuned on its own test data."""
+    real = np.isin(kind, ["real_replay", "live_mic"])
+    names = np.unique(files[real])
+    s = np.array([p[real][files[real] == n].mean() for n in names])
+    yy = np.array([y[real][files[real] == n][0] for n in names])
+    grid = np.round(np.arange(0.02, 0.99, 0.01), 2)
+
+    def fit(s, y):
+        return grid[np.argmax([(s[y == 0] < t).mean() + (s[y == 1] >= t).mean() for t in grid])]
+    live_ok, caught = [], []
+    for seed in range(20):
+        pred = np.zeros(len(s), bool)
+        for tr, te in StratifiedKFold(5, shuffle=True, random_state=seed).split(s, yy):
+            pred[te] = s[te] >= fit(s[tr], yy[tr])
+        live_ok.append((~pred[yy == 0]).mean())
+        caught.append(pred[yy == 1].mean())
+    return dict(mic_threshold=float(fit(s, yy)), mic_acc=float((np.mean(live_ok) + np.mean(caught)) / 2),
+                mic_live_ok=float(np.mean(live_ok)), mic_replay_caught=float(np.mean(caught)),
+                mic_n_live=int((yy == 0).sum()), mic_n_replay=int((yy == 1).sum()))
+
+
 def main():
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # names contain "×" / Cyrillic: never crash on a cp1251 console
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Cyrillic text: never crash on a cp1251 console
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=int, default=2500, help="recordings sampled from the big dataset for simulation")
     ap.add_argument("--epochs", type=int, default=12)
     ap.add_argument("--workers", type=int, default=10)
     ap.add_argument("--force", action="store_true", help="replace models/playback.pt even if the new model is worse")
-    ap.add_argument("--max-real-eer", type=float, default=0.20, help="only enable the detector below this real-recording EER")
+    ap.add_argument("--min-mic-acc", type=float, default=0.75, help="only enable the detector above this mic accuracy")
     a = ap.parse_args()
     real, live, sample, n_mic_ai = pick_files(a.sample)
     print(f"real replays {len(real)} | live mic recordings {len(live)} | sampled for simulation {len(sample)}")
@@ -150,56 +179,69 @@ def main():
         sys.exit("Need at least 20 live microphone recordings (Collect data tab) - record more first.")
     jobs = ([(f, "real_replay", i) for i, f in enumerate(real)] + [(f, "live", 10_000 + i) for i, f in enumerate(live)]
             + [(f, "sim", 20_000 + i) for i, f in enumerate(sample)])
-    W, Y, K, G = [], [], [], []
+    W, Y, K, G, F = [], [], [], [], []
     with ProcessPoolExecutor(a.workers) as ex:
         for i, (path, examples) in enumerate(ex.map(make_examples, jobs, chunksize=4), 1):
             name = os.path.basename(path)
             group = "live:" + name if name.startswith("me-") else name.split("__")[0]   # each live take = own group
             for w, lab, kind in examples:
-                W.append(w); Y.append(lab); K.append(kind); G.append(group)
+                W.append(w); Y.append(lab); K.append(kind); G.append(group); F.append(name)
             if i % 500 == 0:
                 print(f"  {i}/{len(jobs)}", flush=True)
-    W, Y, K, G = np.stack(W), np.array(Y), np.array(K), np.array(G)
+    W, Y, K, G, F = np.stack(W), np.array(Y), np.array(K), np.array(G), np.array(F)
     print(f"windows: {len(Y)}  playback={int(Y.sum())}  live/direct={int((Y == 0).sum())}")
     res = cross_validate(W, Y, K, G, a.epochs)
 
     # choose by EER on the REAL subset; a tie goes to our own CNN
-    best = min(res, key=lambda n: (round(res[n][2].get("real_eer", res[n][2]["eer"]), 3), res[n][0] != "cnn"))
-    kind, X, r_best = res[best]
-    real_eer = r_best.get("real_eer", 1.0)
-    enabled = real_eer < a.max_real_eer
+    mics = {n: calibrate_mic(r[3], Y, K, F) for n, r in res.items()}
+    for n, m_ in mics.items():
+        res[n][2].update(m_)
+    # choose by accuracy on the REAL recordings with the calibrated threshold; a tie goes to our own CNN
+    best = max(res, key=lambda n: (round(mics[n]["mic_acc"], 3), res[n][0] == "cnn"))
+    kind, X, r_best, _ = res[best]
+    real_eer, mic = r_best.get("real_eer", 1.0), mics[best]
+    enabled = mic["mic_acc"] >= a.min_mic_acc
     # never throw away a working detector for a worse one
     cur_path = os.path.join(MODELS, "playback_meta.json")
     cur = json.load(open(cur_path)) if os.path.exists(cur_path) else {}
     cur_ok = bool(cur.get("enabled")) and os.path.exists(os.path.join(MODELS, "playback.pt"))
-    replace = enabled and (a.force or not cur_ok or real_eer <= cur.get("real_eer", 1.0))
+    replace = enabled and (a.force or not cur_ok or mic["mic_acc"] >= cur.get("mic_acc", 0.0))
     tag = "" if replace else "_candidate"
-    why = f"above the {a.max_real_eer:.2f} limit" if not enabled else f"worse than the model in use ({cur.get('real_eer', 1.0):.3f})"
-    print(f"selected: {best}; real-recording EER {real_eer:.3f} -> " +
+    why = (f"below the {a.min_mic_acc:.0%} limit" if not enabled else
+           f"worse than the model in use ({cur.get('mic_acc', 0.0):.1%})")
+    print(f"selected: {best}; mic accuracy {mic['mic_acc']:.1%} -> " +
           ("ENABLED in the app (models/playback.pt)" if replace else f"{why}: saved as models/playback_candidate.pt"))
-    if replace and os.path.exists(os.path.join(MODELS, "playback_candidate.pt")):
-        os.remove(os.path.join(MODELS, "playback_candidate.pt"))
+    for old in ("models/playback_candidate.pt", "models/playback_candidate_meta.json", "results/playback_candidate.md"):
+        if replace and os.path.exists(os.path.join(ROOT, old)):        # an older candidate is now out of date
+            os.remove(os.path.join(ROOT, old))
     rows = np.arange(len(Y))
     m = train_cnn(X, Y, rows, CNN, a.epochs) if kind == "cnn" else train_mlp(X, Y, rows, a.epochs)
     save_checkpoint(os.path.join(MODELS, f"playback{tag}.pt"), m, "mel" if kind == "cnn" else "wavlm")
     json.dump({"approach": best, "trained_at": time.strftime("%Y-%m-%d %H:%M"), "enabled": bool(enabled),
-               "real_eer": real_eer, "threshold_real_eer": a.max_real_eer, "n_real_replays": len(real), "n_live": len(live),
-               "results": {n: r for n, (_, _, r) in res.items()}},
+               "real_eer": real_eer, "min_mic_acc": a.min_mic_acc, "n_real_replays": len(real), "n_live": len(live), **mic,
+               "results": {n: r for n, (_, _, r, _) in res.items()}},
               open(os.path.join(MODELS, f"playback{tag}_meta.json"), "w"), indent=2)
 
     md = ["# Playback (replay) detector" + (" - candidate, NOT used by the app" if tag else ""), "",
           f"Data: {len(real)} real replays recorded through a speaker into this laptop's mic ({n_mic_ai} of them AI "
           f"voices played from a phone/laptop into the app), {len(live)} live microphone recordings, "
           f"{len(sample)} recordings with simulated phone / laptop-speaker replay. 5-fold CV grouped by source.", "",
-          "| Model | Acc (all) | EER (all) | **EER (real only)** | Live voice accepted | Real replay caught | Phone→mic AI caught |",
+          "First three columns per 2 s window; the last three per REAL recording with the calibrated threshold "
+          "(nested estimate). Mic accuracy = mean of live voices accepted and replays caught.", "",
+          "| Model | Acc (all windows) | EER (all) | EER (real windows) | **Mic accuracy** | Live voice accepted | Played from a device caught |",
           "|---|---|---|---|---|---|---|"]
-    for n, (_, _, r) in res.items():
+    for n, (_, _, r, _) in res.items():
         f = lambda k: f"{r[k]:.1%}" if k in r else "–"
         md.append(f"| {n}{' ✔' if n == best else ''} | {r['acc']:.1%} | {r['eer']:.3f} | {r.get('real_eer', float('nan')):.3f} | "
-                  f"{f('real_live_ok')} | {f('real_replay_caught')} | {f('phone_mic_caught')} ({r.get('phone_mic_clips', 0)} clips) |")
-    md += ["", f"Selected: **{best}**. EER on real recordings {real_eer:.3f}: " +
-           ("below the limit, so the detector is **enabled** in the app." if replace else
-            why + ", so it is **not used** (kept as models/playback_candidate.pt). More live and replay recordings are needed.")]
+                  f"**{f('mic_acc')}** | {f('mic_live_ok')} | {f('mic_replay_caught')} |")
+    md += ["", f"Selected: **{best}**. Mic accuracy {mic['mic_acc']:.1%}: " +
+           (f"at least {a.min_mic_acc:.0%}, so the detector is **enabled** in the app." if replace else
+            why + ", so it is **not used** (kept as models/playback_candidate.pt). More live and replay recordings are needed."),
+           "", "**Rule for microphone input in the app.** On live microphone audio the main voice model does not work "
+           "(it learned clean digital fakes), so a recording made with the microphone is judged by this detector: "
+           f"\"played from a device\" when its score is at least **{mic['mic_threshold']:.2f}** (calibrated on the real "
+           f"recordings). Nested estimate on {mic['mic_n_live']} live and {mic['mic_n_replay']} replayed recordings: "
+           f"live voice accepted **{mic['mic_live_ok']:.1%}**, played from a device caught **{mic['mic_replay_caught']:.1%}**."]
     open(os.path.join(ROOT, "results", f"playback{tag}.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
     print("\n".join(md))
 

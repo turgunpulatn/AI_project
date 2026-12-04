@@ -109,7 +109,7 @@ def analyze():
         return error("Wrong or missing team access code.", 403, "code")
     try:
         with Upload() as path:
-            return jsonify(detector.analyze(path))
+            return jsonify(detector.analyze(path, mic=request.form.get("source") == "mic"))
     except ValueError as e:
         return error(str(e), 400)
     except Exception:  # noqa: BLE001
@@ -269,7 +269,7 @@ def port_owner(port):
 
 
 def main():
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # names contain "×" / Cyrillic: never crash on a cp1251 console
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Cyrillic text: never crash on a cp1251 console
     import argparse
     import werkzeug.serving
     ap = argparse.ArgumentParser()

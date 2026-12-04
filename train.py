@@ -192,7 +192,7 @@ def cross_validate(D, feats, folds, epochs):
         if weighted:
             fold_p[eid], w = weighted_ensemble(members, fold_p, scorer)
             members, w = [m for m, x in zip(members, w) if x > 0], [float(x) for x in w if x > 0]
-            name = "Weighted ensemble " + " + ".join(f"{m}×{x:.1f}" for m, x in zip(members, w))
+            name = "Weighted ensemble " + " + ".join(f"{x:.1f} {m}" for m, x in zip(members, w))
         else:
             fold_p[eid] = [np.mean(ps, axis=0) for ps in zip(*(fold_p[m] for m in members))]
             name, w = "Ensemble " + " + ".join(members), None
@@ -320,7 +320,7 @@ def train_final(best, rows, D, feats, epochs, k):
 
 
 def main():
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # names contain "×" / Cyrillic: never crash on a cp1251 console
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Cyrillic text: never crash on a cp1251 console
     ap = argparse.ArgumentParser()
     ap.add_argument("--epochs", type=int, default=12)
     ap.add_argument("--folds", type=int, default=5)

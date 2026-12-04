@@ -4,8 +4,11 @@ models/model_meta.json says which model files form the selected model ("file", c
 ensemble) and how to combine them ("weights", "agg"). Each file holds one network plus the input it needs
 (spectrogram or frozen-encoder features). models/playback.pt is the optional "played from a device" detector.
 
-    audio -> 2 s windows -> every member scores every window -> (weighted) average
-          -> one score per recording: mean of the windows ("agg": "mean") or of the most AI-like half ("top")
+    uploaded file:     audio -> 2 s windows -> every member scores every window -> (weighted) average
+                       -> one score per recording: mean of the windows ("agg": "mean") or of the most AI-like half ("top")
+    microphone input:  the playback detector decides ("played from a device" = fake), with the threshold calibrated
+                       on real microphone recordings (models/playback_meta.json, train_playback.py). On live mic
+                       audio the voice model does not work; the playback detector does (results/playback.md).
 """
 import json
 import os
@@ -18,6 +21,12 @@ from . import audio as A
 from .models import ENCODERS, embed, load_checkpoint, load_encoder
 
 MODELS = os.path.join(A.ROOT, "models")
+
+
+def calibrated(p, threshold):
+    """Rescale a score so that the decision threshold becomes 50% (0 -> 0, threshold -> 0.5, 1 -> 1)."""
+    p = np.asarray(p, float)
+    return np.where(p < threshold, 0.5 * p / threshold, 0.5 + 0.5 * (p - threshold) / (1 - threshold))
 
 
 def aggregate(p_win, agg="mean"):
@@ -40,6 +49,8 @@ class Detector:
             raise ValueError("model_meta.json: number of weights does not match the number of model files")
         pb = os.path.join(models_dir, "playback.pt")
         self.playback = self._load(pb) if os.path.exists(pb) else None
+        pb_meta = os.path.join(models_dir, "playback_meta.json")
+        self.mic_threshold = json.load(open(pb_meta)).get("mic_threshold") if self.playback and os.path.exists(pb_meta) else None
         # warm-up: librosa / numba / torch compile on the first call (~7 s) -> at startup, not during the demo
         noise = (np.random.default_rng(0).standard_normal(2 * A.SR) * 0.1).astype(np.float32)
         self._scores(A.windows(noise), {})
@@ -80,12 +91,16 @@ class Detector:
         pb = self._run(self.playback[0], self._features(self.playback[1], wins, cache)) if self.playback else None
         return p_ai, pb
 
-    def analyze(self, path):
+    def analyze(self, path, mic=False):
+        """mic=True: recorded with the microphone in the app -> the calibrated playback rule decides."""
         t0 = time.perf_counter()
         raw = A.load_audio(path)
         wins = A.prepare(raw)                             # ValueError for silence / too short
-        p_win, pb = self._scores(wins, {})
-        ai = aggregate(p_win, self.meta.get("agg", "mean"))
+        p_voice, pb = self._scores(wins, {})
+        voice = aggregate(p_voice, self.meta.get("agg", "mean"))
+        by_playback = mic and pb is not None and self.mic_threshold is not None
+        p_win = calibrated(pb, self.mic_threshold) if by_playback else p_voice
+        ai = float(calibrated(np.mean(pb), self.mic_threshold)) if by_playback else voice
         margin = abs(ai - 0.5) * 2
         return {
             "prediction": "AI-generated" if ai >= 0.5 else "Human",
@@ -94,6 +109,8 @@ class Detector:
             "confidence": "high" if margin > 0.6 else "medium" if margin > 0.3 else "low",
             "playback": None if pb is None else round(float(np.mean(pb)) * 100, 1),
             "timeline": [round(float(p) * 100, 1) for p in p_win],     # AI % per 2 s window, 1 s step
+            "decided_by": "playback" if by_playback else "voice",
+            "voice_ai": round(voice * 100, 1),                           # the voice model alone
             "duration_s": round(len(raw) / A.SR, 1),
             "latency_ms": round((time.perf_counter() - t0) * 1000),
             "model": self.meta["approach"],

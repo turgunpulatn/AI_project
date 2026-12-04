@@ -2,7 +2,7 @@
 
 Made by `scripts/evaluate.py`. *mic* = the same clip through a simulated speaker -> laptop microphone (unseen: phone speaker, holdout: laptop speaker).
 
-## Unseen voices and speakers: Weighted ensemble E10×0.2 + E15×0.3 + E16×0.3 + E13×0.2 (`models/`)
+## Unseen voices and speakers: Weighted ensemble 0.2 E10 + 0.3 E15 + 0.3 E16 + 0.2 E13 (`models/`)
 
 | Source | uz | ru | en | all | all, mic copy |
 |---|---|---|---|---|---|
@@ -12,7 +12,7 @@ Made by `scripts/evaluate.py`. *mic* = the same clip through a simulated speaker
 
 ## All tests, every model version
 
-| | Weighted ensemble E10×0.2 + E15×0.3 + E16×0.3 + E13×0.2 (`models/`) |
+| | Weighted ensemble 0.2 E10 + 0.3 E15 + 0.3 E16 + 0.2 E13 (`models/`) |
 |---|---|
 | unseen: EER clean | 0.000 |
 | unseen: EER mic copies | 0.078 |

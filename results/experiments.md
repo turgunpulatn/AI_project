@@ -23,9 +23,9 @@
 | E17 | Ensemble E10 + E15 | average of our CNN + XLS-R 300M classifier | 0.943 | 0.941 | 0.985 | 0.057 ± 0.010 | 0.050 | 0.381 | 1215k + 300M frozen + 2114k | 73.04 |  |
 | E18 | Ensemble E10 + E16 | average of our CNN + WavLM-Large classifier | 0.944 | 0.942 | 0.985 | 0.056 ± 0.010 | 0.050 | 0.395 | 1215k + 316M frozen + 2114k | 73.04 |  |
 | E19 | Ensemble E10 + E11 + E15 + E16 | average of our CNN + every frozen-encoder classifier | 0.949 | 0.948 | 0.989 | 0.049 ± 0.011 | 0.042 | 0.352 | 1215k + 94M frozen + 1196k + 300M frozen + 2114k + 316M frozen + 2114k | 168.04 |  |
-| E20 | Weighted ensemble E10×0.2 + E15×0.3 + E16×0.3 + E13×0.2 | weights chosen on the other folds (nested grid search) | 0.951 | 0.950 | 0.989 | 0.047 ± 0.011 | 0.041 | 0.345 | 1215k + 300M frozen + 2114k + 316M frozen + 2114k + 1215k | 144.9 | ✔ |
+| E20 | Weighted ensemble 0.2 E10 + 0.3 E15 + 0.3 E16 + 0.2 E13 | weights chosen on the other folds (nested grid search) | 0.951 | 0.950 | 0.989 | 0.047 ± 0.011 | 0.041 | 0.345 | 1215k + 300M frozen + 2114k + 316M frozen + 2114k + 1215k | 144.9 | ✔ |
 
-**Selected: E20 – Weighted ensemble E10×0.2 + E15×0.3 + E16×0.3 + E13×0.2** — lowest EER on uz/en/ru = 0.041 (AUC 0.989).
+**Selected: E20 – Weighted ensemble 0.2 E10 + 0.3 E15 + 0.3 E16 + 0.2 E13** — lowest EER on uz/en/ru = 0.041 (AUC 0.989).
 Rule: lowest EER on uz/en/ru; models within 0.005 of the best count as equal and the fastest one wins.
 
 Confusion matrix of the selected model (out-of-fold, rows = true, cols = predicted):

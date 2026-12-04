@@ -95,6 +95,13 @@ def test_saved_models_load():
             assert feat in SPECTROGRAMS or feat in ENCODERS, (f, feat)
 
 
+def test_mic_threshold_rescaling():
+    """The calibrated mic threshold is shown as 50%; the order of scores is kept."""
+    from voxcheck.detector import calibrated
+    p = np.array([0.0, 0.14, 0.28, 0.64, 1.0])
+    assert np.allclose(calibrated(p, 0.28), [0, 0.25, 0.5, 0.75, 1.0])
+
+
 def test_replay_and_spec_augment():
     import torch
     from voxcheck.augment import replay
@@ -121,6 +128,12 @@ def test_app_endpoints():
     if r.status_code == 200:
         d = r.get_json()
         assert 0 <= d["ai"] <= 100 and abs(d["ai"] + d["human"] - 100) < 0.2 and d["timeline"]
+        m = c.post("/analyze", data={"audio": (io.BytesIO(_wav_bytes(_tone(4))), "t.wav"), "source": "mic"},
+                   content_type="multipart/form-data").get_json()      # microphone: the playback rule decides
+        from app import detector
+        has_rule = detector.playback is not None and detector.mic_threshold is not None
+        assert m["decided_by"] == ("playback" if has_rule else "voice") and d["decided_by"] == "voice"
+        assert m["voice_ai"] == d["voice_ai"] and (m["ai"] >= 50) == (m["prediction"] != "Human")
     bad = c.post("/analyze", data={"audio": (io.BytesIO(b"not audio"), "x.mp3")},
                  content_type="multipart/form-data")
     assert bad.status_code == 400

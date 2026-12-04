@@ -123,10 +123,27 @@ simulated speaker into a laptop mic.
 On clean audio the model generalises to new people, voices and engines. Through a phone it is harder: the previous model E19
 had EER 0.103 there, E20 has 0.078, but about a fifth of new AI voices played through a phone are still missed.
 
-**Real microphone.** On real laptop-mic recordings every model is much weaker (EER 0.35–0.53 in the table above). Most mistakes are
-52 live clips of one team member speaking far from the laptop: without bass they sound like a phone speaker. Our own CNN (E10)
-and E13 handle them best, because the pretrained encoders never heard this microphone; that is one reason E20 keeps both CNNs. A bigger model does not fix this; more real
-recordings do (see *Working as a team*). Earlier hand tests with AI played from a phone: `results/mic_channel.md`.
+**Real microphone.** On real laptop-mic recordings every voice model is much weaker (EER 0.35–0.53 in the table above). Most mistakes are
+live clips of one team member speaking far from the laptop: without bass they sound like a phone speaker. Earlier hand tests with
+AI played from a phone: `results/mic_channel.md`. So the app judges **microphone input differently** (next section).
+
+**Which rule for microphone input?** A one-off study on the 89 real mic recordings that have out-of-fold scores from both models
+(65 live voices, 24 AI voices played from a phone; same 5-fold CV as above). Every threshold was fitted on 4/5 of the recordings and
+tested on the other 1/5, repeated 50 times:
+
+| Rule for a microphone recording | Human correct | AI caught | Balanced |
+|---|---|---|---|
+| Voice model E20 ≥ 50% (what an uploaded file gets) | 40% | 38% | 39% |
+| E20 ≥ 50% or playback ≥ 70% (the app's earlier hand-made rule) | 37% | 79% | 58% |
+| E20 with its own fitted threshold | 13% | 91% | 52% |
+| **Playback detector, fitted threshold (used now)** | **85%** | **94%** | **90%** |
+| Fitted weighted mix of E20 and playback | 85% | 94% | 90% (the fit puts all weight on playback) |
+| Playback, or E20 ≥ 0.9 | 72% | 94% | 83% |
+
+On live microphone audio the voice model is no better than chance (EER 0.61 on these 89): it learned clean digital fakes.
+Whether the sound comes from a loudspeaker is what really separates them, and adding the voice model only adds false alarms.
+So in the app, **a microphone recording is judged by the playback detector** with a calibrated threshold, and an uploaded file by
+the voice model; the page shows both scores.
 
 **Data versions** (same model E12, same folds). Russian and Uzbek AI speech first came from only 2 native voices each, so we added
 voice identities twice: v2 = multilingual Edge voices and Turkish / Azerbaijani / Kazakh voices reading ru / uz text, 8 more English
@@ -147,13 +164,20 @@ were removed (the code is in the git history, commit `2a7582e`). Our explanation
 played from a phone, which blurs the cue the model uses for replays.
 
 ### Playback detector ("is the voice coming from a speaker?")
-A second model (`train_playback.py`, `results/playback.md`), trained on 148 real replays recorded with this laptop's microphone
-(18 of them AI voices played from a phone into the app), 62 live recordings and 2,500 simulated replays. Our VoxCNN beat the
-WavLM version: **EER 12.5% on real recordings**, 85.7% of the phone → mic AI clips flagged, 86% of live voices accepted.
-In the app a microphone recording that sounds played back is shown as "Suspicious — voice played from a device"; only a clear
-score (≥ 70%) overrides a human verdict, because live voices in a new room often score near 50%.
-`train_playback.py` never replaces a working detector with a worse one (it saves `models/playback_candidate.pt` instead):
-retrains on the current, smaller replay set reached only 24% EER, so the detector in `models/` stays until more replays are recorded.
+A second model (`train_playback.py`, `results/playback.md`), trained on 59 real replays recorded with this laptop's microphone
+(22 of them AI voices played from a phone into the app), 62 live recordings and 2,500 simulated replays. It decides **microphone
+input** in the app (see above): "played from a device" when its score is at least the threshold calibrated on the real recordings
+(now 0.26; the page shows it rescaled so the threshold is 50%). Per real recording, nested (threshold fitted on 4/5, tested on 1/5):
+
+| Model | Accuracy | Live voice accepted | Played from a device caught |
+|---|---|---|---|
+| **P1 our VoxCNN on log-mel (selected)** | **82.2%** | 82.6% | 81.9% |
+| P2 WavLM-Base+ features + our MLP | 75.8% | 78.9% | 72.8% |
+
+These numbers count every replay as "caught", also replays of human voices (which the app should flag too: not spoken live).
+The study above counts only AI vs live human, so its numbers differ. `train_playback.py` recalibrates the threshold on every run,
+chooses and judges the model by this per-recording accuracy, needs at least 75% to enable it, and never replaces a working
+detector with a worse one (it saves `models/playback_candidate.pt` instead).
 
 ## Data
 
@@ -224,10 +248,12 @@ cross-validation can keep each person's clips together. Then retrain with `pytho
 
 ## Limitations and next steps
 
-* **Real microphones are the weak spot** (EER 0.35 on the team's real recordings): live speech far from the laptop is often called AI,
-  and AI played from an unfamiliar phone is often missed. The fix is data: live and phone → mic recordings from many people, phones,
-  distances and rooms, then a decision threshold calibrated on microphone recordings.
-* The playback detector learned "live voice" mostly from one person (62 recordings), so other people sometimes get a false warning.
+* **Real microphones are the weak spot.** The voice model does not work on live mic audio, so mic input is judged by the
+  playback detector (about 82% per recording). It learned "live voice" mostly from one person, one laptop and one room
+  (62 recordings), so other people, rooms and phones will do worse. The fix is data: live and phone → mic recordings from many
+  people, phones, distances and rooms; `train_playback.py` then recalibrates the threshold by itself.
+* A voice sent straight into a **virtual microphone** (software, no loudspeaker) is not "played from a device", so the mic rule
+  cannot catch it; upload such audio as a file instead, where the voice model decides.
 * Unseen fake generators (e.g. ElevenLabs, new cloning models) may be harder; every new engine in `dataset/ai` helps.
   Speed + pitch voice changers are the weakest attack type (82% caught).
 * We did not fine-tune the encoders end-to-end: the errors come from missing data, not model capacity; a fine-tuned copy
