@@ -136,8 +136,7 @@ def cross_validate(W, Y, K, G, epochs):
 
 
 def main():
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # names contain "×" / Cyrillic: never crash on a cp1251 console
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=int, default=2500, help="recordings sampled from the big dataset for simulation")
     ap.add_argument("--epochs", type=int, default=12)

@@ -269,6 +269,7 @@ def port_owner(port):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # names contain "×" / Cyrillic: never crash on a cp1251 console
     import argparse
     import werkzeug.serving
     ap = argparse.ArgumentParser()

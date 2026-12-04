@@ -179,6 +179,7 @@ def report(results, names, approaches):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # names contain "×" / Cyrillic: never crash on a cp1251 console
     ap = argparse.ArgumentParser()
     ap.add_argument("--build", action="store_true", help="create the test sets in ../downloads_raw/ (needs internet)")
     ap.add_argument("--models", nargs="*", default=["models"], help="model folders to compare")

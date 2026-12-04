@@ -19,6 +19,7 @@ import csv
 import itertools
 import json
 import os
+import sys
 import time
 
 import numpy as np
@@ -288,18 +289,20 @@ def breakdown(yb, pb, rb, D):
 
 
 def train_final(best, rows, D, feats, epochs, k):
-    """Retrain the selected model (every member of an ensemble) on ALL data and save it for the app."""
+    """Retrain the selected model (every member of an ensemble) on ALL data and save it for the app.
+    All members are trained BEFORE the old model is removed: a crash midway leaves the working model in place."""
+    by_id = {r["id"]: r for r in rows}
+    exps = {e[0]: e for e in EXPERIMENTS}
+    trained = []
+    for mid in best.get("members") or [best["id"]]:
+        idx = np.arange(len(D.y)) if by_id[mid]["use_aug"] else np.where(D.aug == 0)[0]
+        trained.append((exps[mid], fit_model(exps[mid], D, feats, idx, epochs)))
     os.makedirs(MODELS, exist_ok=True)
     for old in os.listdir(MODELS):
         if old.startswith("voxcheck_model"):
             os.remove(os.path.join(MODELS, old))
-    by_id = {r["id"]: r for r in rows}
-    exps = {e[0]: e for e in EXPERIMENTS}
     files = []
-    for i, mid in enumerate(best.get("members") or [best["id"]]):
-        exp, r = exps[mid], by_id[mid]
-        idx = np.arange(len(D.y)) if r["use_aug"] else np.where(D.aug == 0)[0]
-        model = fit_model(exp, D, feats, idx, epochs)
+    for i, (exp, model) in enumerate(trained):
         if exp[2] == "sk":
             import joblib
             files.append(f"voxcheck_model_{i}.joblib")
@@ -317,6 +320,7 @@ def train_final(best, rows, D, feats, epochs, k):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # names contain "×" / Cyrillic: never crash on a cp1251 console
     ap = argparse.ArgumentParser()
     ap.add_argument("--epochs", type=int, default=12)
     ap.add_argument("--folds", type=int, default=5)

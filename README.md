@@ -47,7 +47,7 @@ All of them use one small library, `voxcheck/`, so training and the app process 
 | `data.py` | what a file name says: group (speaker / voice / sentence), language, attack type |
 | `models.py` | **VoxCNN** (ours, from scratch), the small MLP we train on top of a frozen encoder, the three frozen encoders, saving / loading |
 | `training.py` | metrics (EER), one training loop for both networks, classical models |
-| `detector.py` | the app's inference: every model scores every 2 s window, the scores are averaged into one verdict + a timeline |
+| `detector.py` | the app's inference: every model scores every 2 s window, the scores are combined (weighted average) into one verdict + a timeline |
 
 **The decisions that matter most** (each one fixed a real problem we found):
 1. **Grouped cross-validation.** A speaker, TTS voice or sentence is never in training and test at the same time, and a fake

@@ -35,6 +35,9 @@ class Detector:
             self.meta = json.load(f)
         torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))
         self.members = [self._load(os.path.join(models_dir, name.strip())) for name in self.meta["file"].split(",")]
+        self.weights = self.meta.get("weights")           # None = plain average
+        if self.weights is not None and len(self.weights) != len(self.members):
+            raise ValueError("model_meta.json: number of weights does not match the number of model files")
         pb = os.path.join(models_dir, "playback.pt")
         self.playback = self._load(pb) if os.path.exists(pb) else None
         # warm-up: librosa / numba / torch compile on the first call (~7 s) -> at startup, not during the demo
@@ -73,8 +76,7 @@ class Detector:
     def _scores(self, wins, cache):
         """-> (AI probability per window, playback probability per window or None)"""
         p = [self._run(m, self._features(feat, wins, cache)) for m, feat in self.members]
-        w = self.meta.get("weights")
-        p_ai = np.average(p, axis=0, weights=w if w and len(w) == len(p) else None)
+        p_ai = np.average(p, axis=0, weights=self.weights)
         pb = self._run(self.playback[0], self._features(self.playback[1], wins, cache)) if self.playback else None
         return p_ai, pb
 
