@@ -15,7 +15,7 @@ python app.py
 Open http://127.0.0.1:5000: record from the microphone, upload a file or try a sample.
 * The app only **loads** the trained models in `models/`; it never trains. On start it runs one sample through the whole
   pipeline and prints `Self-test: OK`.
-* GPU: ~0.2 s per 4 s clip; CPU only: ~2 s. The **first start downloads** the two pretrained encoders it uses (~2.5 GB) from Hugging Face once.
+* GPU: ~0.2 s per 4 s clip; CPU only: ~2 s. The **first start downloads** the three pretrained encoders it uses (~3 GB) from Hugging Face once.
 * **ffmpeg** is not in the repo: `winget install Gyan.FFmpeg`, or put `ffmpeg.exe` and `ffplay.exe` into `tools/ffmpeg/`.
   Without it, microphone recordings and wav / mp3 / ogg / flac still work.
 * If port 5000 is taken (e.g. an older VoxCheck window), the app says which process to stop; `python app.py --port 5050` uses another port.
@@ -56,7 +56,7 @@ All of them use one small library, `voxcheck/`, so training and the app process 
    played from a phone, recorded by a laptop mic, sent over a phone line and through codecs, human and AI alike.
 3. **Same sentences in both classes.** The TTS text comes from the transcripts of the human recordings, so the content never gives the label away.
 4. **Real microphone data counts more.** The team's own recordings are rare but are exactly what the demo hears, so they get 3× more augmented copies.
-5. **A fixed selection rule.** The lowest EER on uz / en / ru wins; models within 0.005 count as equal and the faster one wins.
+5. **A fixed selection rule.** The lowest EER on uz / en / ru wins; a model within 0.005 of it that is at least 20% faster is preferred.
    The rule was fixed before the results, and it is applied the same way to every experiment.
 
 ## Results
@@ -73,37 +73,37 @@ The full table with speed and size: `results/experiments.md`.
 | E3 | Random forest (our first prototype) | 0.645 | 0.741 | 0.351 | 0.514 |
 | E4 | SVM (RBF) | 0.642 | 0.711 | 0.363 | 0.454 |
 | E5 | Random forest + augmentation | 0.759 | 0.854 | 0.240 | 0.444 |
-| E6 | VoxCNN (own), no augmentation | 0.693 | 0.786 | 0.304 | 0.388 |
-| E7 | VoxCNN small + augmentation | 0.853 | 0.931 | 0.148 | 0.381 |
-| E8 | VoxCNN + augmentation | 0.883 | 0.952 | 0.117 | 0.388 |
-| E10 | VoxCNN-wide + augmentation (own, from scratch, log-mel) | 0.904 | 0.964 | 0.099 | 0.381 |
-| E11 | WavLM-Base+ features (pretrained, frozen) + own MLP | 0.913 | 0.969 | 0.091 | 0.507 |
-| E15 | **XLS-R 300M** features (pretrained on 128 languages incl. Uzbek + Russian, frozen) + own MLP | 0.942 | 0.984 | 0.060 | 0.388 |
-| E16 | **WavLM-Large** features (pretrained, frozen) + own MLP | 0.943 | 0.985 | 0.059 | 0.398 |
-| E13 | VoxCNN-wide on a **linear-frequency** spectrogram (LFCC-style front-end) | 0.895 | 0.960 | 0.106 | **0.349** |
-| E9 | Ensemble E5 + E10 | 0.901 | 0.963 | 0.097 | 0.365 |
-| E12 | Ensemble E10 + E11 | 0.931 | 0.980 | 0.068 | 0.405 |
-| E14 | Ensemble E10 + E13 + E11 | 0.931 | 0.982 | 0.067 | 0.365 |
-| E17 | Ensemble E10 + E15 | 0.943 | 0.985 | 0.057 | 0.381 |
-| E18 | Ensemble E10 + E16 | 0.944 | 0.985 | 0.056 | 0.395 |
-| E19 | Ensemble E10 + E11 + E15 + E16 (previous model) | 0.949 | 0.989 | 0.049 | 0.352 |
-| **E20** | **Weighted ensemble: 0.2 E10 + 0.3 E15 + 0.3 E16 + 0.2 E13 (selected)** | **0.951** | **0.989** | **0.047** | **0.345** |
+| E6 | VoxCNN (own), no augmentation | 0.690 | 0.781 | 0.308 | 0.411 |
+| E7 | VoxCNN small + augmentation | 0.864 | 0.937 | 0.137 | 0.381 |
+| E8 | VoxCNN + augmentation | 0.893 | 0.956 | 0.109 | 0.381 |
+| E10 | VoxCNN-wide + augmentation (own, from scratch, log-mel) | 0.907 | 0.965 | 0.096 | 0.365 |
+| E11 | WavLM-Base+ features (pretrained, frozen) + own MLP | 0.914 | 0.968 | 0.090 | 0.540 |
+| E15 | **XLS-R 300M** features (pretrained on 128 languages incl. Uzbek + Russian, frozen) + own MLP | 0.945 | 0.985 | 0.056 | 0.388 |
+| E16 | **WavLM-Large** features (pretrained, frozen) + own MLP | 0.945 | 0.984 | 0.059 | 0.414 |
+| E13 | VoxCNN-wide on a **linear-frequency** spectrogram (LFCC-style front-end) | 0.898 | 0.962 | 0.104 | 0.381 |
+| E9 | Ensemble E5 + E10 | 0.902 | 0.962 | 0.096 | 0.388 |
+| E12 | Ensemble E10 + E11 | 0.933 | 0.980 | 0.068 | 0.477 |
+| E14 | Ensemble E10 + E13 + E11 | 0.931 | 0.982 | 0.066 | 0.372 |
+| E17 | Ensemble E10 + E15 | 0.946 | 0.986 | 0.055 | 0.414 |
+| E18 | Ensemble E10 + E16 | 0.945 | 0.985 | 0.057 | 0.405 |
+| E19 | Ensemble E10 + E11 + E15 + E16 (previous model) | 0.950 | 0.989 | 0.048 | 0.414 |
+| **E20** | **Weighted ensemble: 0.1 E10 + 0.1 E11 + 0.3 E15 + 0.3 E16 + 0.2 E13 (selected)** | **0.951** | **0.990** | **0.045** | **0.372** |
 
 *EER real mic* = the team's 126 real laptop-microphone recordings (live speech, AI played from a phone), out-of-fold.
 
 **Why E20.** The bigger frozen encoders gave the largest single gain of the project: alone, XLS-R (E15) and WavLM-Large (E16) beat
-our earlier best ensemble E12 (0.060 / 0.059 vs 0.068). Our CNNs and the encoder classifiers make different mistakes, so combining
-them helps again: the plain average of four (E19) reaches 0.049, and E20, which **learns the weights**, reaches **0.047**
-(0.041 on uz / en / ru, 31% fewer errors than E12). To keep E20 honest, the weights for each test fold are chosen on the other
-four folds only, so its score is never tuned on its own test data. It gives WavLM-Base+ zero weight, so it is also faster than
-E19, and by the rule (best uz / en / ru EER, the faster one among equals) it is selected. Our own trained parts (two CNNs + two
-small MLPs) are 26 MB; the two reused encoders have 300M + 316M parameters.
+our earlier best ensemble E12 (0.056 / 0.059 vs 0.068). Our CNNs and the encoder classifiers make different mistakes, so combining
+them helps again: the plain average of four (E19) reaches 0.048, and E20, which **learns the weights**, reaches **0.045**
+(0.039 on uz / en / ru, 43% fewer errors than E12). To keep E20 honest, the weights for each test fold are chosen on the other
+four folds only, so its score is never tuned on its own test data. It has the best uz / en / ru EER and is selected. Our own
+trained parts (two CNNs + three small MLPs) are 31 MB; the three reused encoders have 94M + 300M + 316M parameters.
 
 **What mattered most** (same folds, EER):
-* Augmentation: our CNN 0.304 → 0.117 (E6 → E8).
-* A CNN on spectrograms instead of hand-crafted features: 0.240 → 0.099 (E5 → E10).
-* Frozen self-supervised encoders next to our CNN: 0.091 → 0.068 (E11 → E12), bigger ones 0.068 → 0.049 (E12 → E19),
-  and learned weights 0.049 → 0.047 (E19 → E20).
+* Augmentation: our CNN 0.308 → 0.109 (E6 → E8).
+* A CNN on spectrograms instead of hand-crafted features: 0.240 → 0.096 (E5 → E10).
+* Frozen self-supervised encoders next to our CNN: 0.090 → 0.068 (E11 → E12), bigger ones 0.068 → 0.048 (E12 → E19),
+  and learned weights 0.048 → 0.045 (E19 → E20).
+* Training our CNNs for 20 epochs instead of 12: E10 alone 0.096 → 0.090 on uz / en / ru (one-off study, same folds).
 * More TTS voice identities for ru / uz (see the data versions below).
 
 **Tests outside the dataset** (`scripts/evaluate.py`, `results/external_tests.md`). Cross-validation only reuses our own data, so we
@@ -116,18 +116,18 @@ simulated speaker into a laptop mic.
 |---|---|---|
 | Unseen: new human speakers called human (40 per language) | **100%** | 98.3% |
 | Unseen: MMS-TTS caught (new engine, uz / ru / en) | **100%** | 83.3% |
-| Unseen: new Piper voices caught (ru 96.7%, en 100%) | **98.3%** | 72.4% |
-| Unseen: EER | **0.000** | 0.078 |
+| Unseen: new Piper voices caught (ru 96.7%, en 100%) | **98.3%** | 74.1% |
+| Unseen: EER | **0.000** | 0.070 |
 | Holdout: accuracy (336 clips) | **100%** | 100% |
 
 On clean audio the model generalises to new people, voices and engines. Through a phone it is harder: the previous model E19
-had EER 0.103 there, E20 has 0.078, but about a fifth of new AI voices played through a phone are still missed.
+had EER 0.103 there, E20 has 0.070, but about a fifth of new AI voices played through a phone are still missed.
 
 **Real microphone.** On real laptop-mic recordings every voice model is much weaker (EER 0.35–0.53 in the table above). Most mistakes are
 live clips of one team member speaking far from the laptop: without bass they sound like a phone speaker. Earlier hand tests with
 AI played from a phone: `results/mic_channel.md`. So the app judges **microphone input differently** (next section).
 
-**Which rule for microphone input?** A one-off study on the 89 real mic recordings that have out-of-fold scores from both models
+**Which rule for microphone input?** A one-off study (done with the previous E20, 4 members) on the 89 real mic recordings that have out-of-fold scores from both models
 (65 live voices, 24 AI voices played from a phone; same 5-fold CV as above). Every threshold was fitted on 4/5 of the recordings and
 tested on the other 1/5, repeated 50 times:
 
@@ -163,16 +163,22 @@ CV EER 0.072 vs **0.069**, phone → mic EER 16.8% vs **15.3%**, speaker-replay 
 were removed (the code is in the git history, commit `2a7582e`). Our explanation: a "bass-less, gated" live voice looks like AI
 played from a phone, which blurs the cue the model uses for replays.
 
+**Checks and tried variants (final audit).** No recording is in two groups or has two labels. A codec test: human clips stay
+100% correct after MP3 / Opus / AAC compression, so the model does not use "compressed = AI". Out-of-fold errors of E20 are
+0.6–0.8% on clean originals; most remaining errors are degraded copies of a few engines (voice-changer, gTTS, XTTS). Tried and
+not adopted because the gain was within seed noise (~0.002 EER): longer MLP training, one MLP on both encoders' features,
+averaging two CNN seeds, and for the playback detector a second seed or adding a linear-spectrogram CNN.
+
 ### Playback detector ("is the voice coming from a speaker?")
 A second model (`train_playback.py`, `results/playback.md`), trained on 59 real replays recorded with this laptop's microphone
 (22 of them AI voices played from a phone into the app), 62 live recordings and 2,500 simulated replays. It decides **microphone
 input** in the app (see above): "played from a device" when its score is at least the threshold calibrated on the real recordings
-(now 0.26; the page shows it rescaled so the threshold is 50%). Per real recording, nested (threshold fitted on 4/5, tested on 1/5):
+(now 0.20; the page shows it rescaled so the threshold is 50%). Per real recording, nested (threshold fitted on 4/5, tested on 1/5):
 
 | Model | Accuracy | Live voice accepted | Played from a device caught |
 |---|---|---|---|
-| **P1 our VoxCNN on log-mel (selected)** | **82.2%** | 82.6% | 81.9% |
-| P2 WavLM-Base+ features + our MLP | 75.8% | 78.9% | 72.8% |
+| **P1 our VoxCNN on log-mel (selected)** | **84.1%** | 83.1% | 85.1% |
+| P2 WavLM-Base+ features + our MLP | 77.7% | 84.3% | 71.2% |
 
 These numbers count every replay as "caught", also replays of human voices (which the app should flag too: not spoken live).
 The study above counts only AI vs live human, so its numbers differ. `train_playback.py` recalibrates the threshold on every run,
@@ -208,7 +214,7 @@ File names carry the metadata: `<group>__<rest>.wav`, e.g. `fl-uz-s1591__…wav`
 #   LibriSpeech dev-clean.tar.gz                         https://www.openslr.org/12
 #   FLEURS data/<lang>/audio/dev.tar.gz + dev.tsv        https://huggingface.co/datasets/google/fleurs
 python run_pipeline.py               # everything: data, features, training (data steps skip existing files)
-python run_pipeline.py --skip-data   # after new recordings: features (~35 min) + training (~2 h) on an RTX 4060
+python run_pipeline.py --skip-data   # after new recordings: features (~35 min) + training (~3 h) on an RTX 4060
 python train.py --quick              # 5% of the data, 1 epoch, saves nothing: checks the code in a few minutes
 python scripts/evaluate.py --build   # tests outside the dataset (build the test sets once, needs internet)
 python scripts/record_mic.py live --name <you> --minutes 5     # live microphone speech

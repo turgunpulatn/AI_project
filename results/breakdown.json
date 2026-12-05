@@ -4,111 +4,111 @@
    "key": "human",
    "name": "Real human",
    "n": 29269,
-   "acc": 0.9663466466227066
+   "acc": 0.9660733198947692
   },
   {
    "key": "edge",
    "name": "Neural TTS (Microsoft)",
    "n": 9675,
-   "acc": 0.980671834625323
+   "acc": 0.9805684754521964
   },
   {
    "key": "feedback",
    "name": "User-reported mistakes",
    "n": 147,
-   "acc": 0.36054421768707484
+   "acc": 0.4013605442176871
   },
   {
    "key": "gtts",
    "name": "Neural TTS (Google)",
    "n": 1500,
-   "acc": 0.886
+   "acc": 0.882
   },
   {
    "key": "other",
    "name": "Other AI",
    "n": 34,
-   "acc": 0.6470588235294118
+   "acc": 0.6764705882352942
   },
   {
    "key": "piper",
    "name": "Neural TTS (Piper / VITS)",
    "n": 3780,
-   "acc": 0.9264550264550264
+   "acc": 0.9349206349206349
   },
   {
    "key": "replay",
    "name": "AI played through a real speaker",
    "n": 126,
-   "acc": 0.3888888888888889
+   "acc": 0.4126984126984127
   },
   {
    "key": "sapi",
    "name": "Classic TTS (Windows SAPI)",
    "n": 180,
-   "acc": 0.9166666666666666
+   "acc": 0.9111111111111111
   },
   {
    "key": "vcclassic",
    "name": "Voice changer: speed+pitch",
    "n": 1675,
-   "acc": 0.8197014925373134
+   "acc": 0.8191044776119403
   },
   {
    "key": "vcgender",
    "name": "Voice changer: formant / gender",
    "n": 2579,
-   "acc": 0.9259402869329197
+   "acc": 0.9294300116324157
   },
   {
    "key": "vcpitch",
    "name": "Voice changer: pitch shift",
    "n": 3118,
-   "acc": 0.9788325849903784
+   "acc": 0.9794740218088518
   },
   {
    "key": "vcrobot",
    "name": "Voice changer: robot",
    "n": 1089,
-   "acc": 0.9797979797979798
+   "acc": 0.977961432506887
   },
   {
    "key": "vocoder",
    "name": "Vocoder resynthesis",
    "n": 2173,
-   "acc": 0.9351127473538886
+   "acc": 0.936953520478601
   },
   {
    "key": "xtts",
    "name": "Voice cloning (XTTS-v2)",
    "n": 2619,
-   "acc": 0.8862161130202367
+   "acc": 0.8820160366552119
   }
  ],
  "lang": [
   {
    "key": "en",
    "n": 23025,
-   "human_acc": 0.9520559778852798,
-   "ai_acc": 0.9483797711590531
+   "human_acc": 0.9536973047684866,
+   "ai_acc": 0.9496025853786357
   },
   {
    "key": "ru",
    "n": 18256,
-   "human_acc": 0.9866076627460114,
-   "ai_acc": 0.9117799151928845
+   "human_acc": 0.9856760218935601,
+   "ai_acc": 0.9138483814251732
   },
   {
    "key": "team",
    "n": 830,
-   "human_acc": 0.49176954732510286,
-   "ai_acc": 0.6598837209302325
+   "human_acc": 0.4588477366255144,
+   "ai_acc": 0.6744186046511628
   },
   {
    "key": "uz",
    "n": 15853,
-   "human_acc": 0.9921113689095128,
-   "ai_acc": 0.959491220793585
+   "human_acc": 0.9917633410672854,
+   "ai_acc": 0.9589381999170469
   }
  ]
 }

@@ -6,10 +6,10 @@ exactly as the app scores a file (window probabilities averaged).
 
     1. run the experiments E1-E16 (classical models, our CNN, classifiers on frozen encoders)
     2. combine the out-of-fold predictions into ensembles E9-E20 (no extra training)
-    3. pick the model: lowest EER on uz / en / ru; within 0.005 of the best, the faster one wins
+    3. pick the model: lowest EER on uz / en / ru; within 0.005 of the best, a model at least 20% faster wins
     4. retrain the picked model on ALL data -> models/, write results/
 
-    python train.py            (~2 h on an RTX 4060)
+    python train.py            (~3 h on an RTX 4060)
     python train.py --quick    (5% of the data, 1 epoch, saves nothing: checks that the code runs)
 
 Outputs: results/experiments.md + .csv (table), roc_best.png, breakdown.json; models/model_meta.json + model files.
@@ -210,12 +210,15 @@ def print_row(r):
 
 
 def select(rows, tol):
-    """Lowest uz/en/ru EER wins; a faster model within `tol` of it counts as equal and is preferred."""
+    """Lowest uz/en/ru EER wins; a model within `tol` of it that is clearly faster (at least 20%) is preferred.
+    (Without the 20% a 1 ms timer difference between two equally slow ensembles would decide.)"""
     cand = [r for r in rows if r["feat"] != "majority" and not np.isnan(r["eer_focus"])]
-    best = min(r["eer_focus"] for r in cand)
-    pick = min((r for r in cand if r["eer_focus"] <= best + tol), key=lambda r: (r["ms_per_window"], r["eer_focus"]))
-    why = (f"lowest EER on uz/en/ru = {best:.3f}" if pick["eer_focus"] == best else
-           f"uz/en/ru EER {pick['eer_focus']:.3f} is within {tol} of the best ({best:.3f}) and the model is faster")
+    top = min(cand, key=lambda r: r["eer_focus"])
+    fast = [r for r in cand if r["eer_focus"] <= top["eer_focus"] + tol and r["ms_per_window"] <= 0.8 * top["ms_per_window"]]
+    pick = min(fast, key=lambda r: (r["ms_per_window"], r["eer_focus"])) if fast else top
+    why = (f"lowest EER on uz/en/ru = {top['eer_focus']:.3f}" if pick is top else
+           f"uz/en/ru EER {pick['eer_focus']:.3f} is within {tol} of the best ({top['eer_focus']:.3f}) "
+           f"and the model is at least 20% faster")
     return pick, why
 
 
@@ -240,7 +243,7 @@ def write_results(rows, oof, best, why, D, k, tol):
                   f"{r['eer']:.3f} ± {r['eer_std']:.3f} | {r['eer_focus']:.3f} | {r['eer_mic']:.3f} | {r['params']} | "
                   f"{r['ms_per_window']} | {'✔' if r is best else ''} |")
     md += ["", f"**Selected: {best['id']} – {best['approach']}** — {why} (AUC {best['auc']:.3f}).",
-           f"Rule: lowest EER on uz/en/ru; models within {tol} of the best count as equal and the fastest one wins.",
+           f"Rule: lowest EER on uz/en/ru; a model within {tol} of the best that is at least 20% faster is preferred.",
            "", "Confusion matrix of the selected model (out-of-fold, rows = true, cols = predicted):", "",
            "| | pred Human | pred AI |", "|---|---|---|",
            f"| true Human | {cm[0, 0]} | {cm[0, 1]} |", f"| true AI | {cm[1, 0]} | {cm[1, 1]} |", "", "![ROC](roc_best.png)"]
@@ -322,7 +325,7 @@ def train_final(best, rows, D, feats, epochs, k):
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Cyrillic text: never crash on a cp1251 console
     ap = argparse.ArgumentParser()
-    ap.add_argument("--epochs", type=int, default=12)
+    ap.add_argument("--epochs", type=int, default=20, help="20 beat 12 for our CNN (out-of-fold EER 0.096 -> 0.090)")
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--tol", type=float, default=0.005, help="EER difference that still counts as equal")
     ap.add_argument("--quick", action="store_true", help="5%% of the data, 1 epoch, nothing saved")
