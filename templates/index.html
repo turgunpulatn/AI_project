@@ -168,6 +168,7 @@ kbd{border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padd
 .note{font-size:12.5px;color:var(--faint);margin-top:14px}
 .fb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:18px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;color:var(--muted)}
 .fb > span:first-child{margin-right:auto}
+.fbconsent{flex-basis:100%;font-size:12.5px}
 #fbStatus{flex-basis:100%;font-weight:600;font-size:14px}
 #fbStatus:not(:empty){padding:8px 12px;border-radius:8px;background:color-mix(in srgb,currentColor 12%,transparent)}
 #fbStatus.ok{color:var(--human)} #fbStatus.err{color:var(--ai)}
@@ -330,6 +331,7 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font:13
           <span data-i18n="fb_q">Wrong answer? Teach the model:</span>
           <button class="btn ghost small" data-label="ai" data-i18n="fb_ai">It was AI</button>
           <button class="btn ghost small" data-label="human" data-i18n="fb_human">It was a human</button>
+          <label class="consent fbconsent"><input type="checkbox" id="fbConsent"> <span data-i18n="c_consent">I agree that my voice recordings are stored and used to train and test VoxCheck.</span></label>
           <span id="fbStatus" class="small"></span>
         </div>
         <p class="note" data-i18n="disclaimer">Experimental model. The result is a probability, not proof.</p>
@@ -456,7 +458,7 @@ const I18N = {
   tl_title: "AI probability over time", tl_sub: "each bar = 2 s window",
   unsure_note: "The model isn't sure. Try a longer clip (5–15 s) of clear speech without music.",
   fb_q: "Wrong answer? Teach the model:", fb_ai: "It was AI", fb_human: "It was a human",
-  fb_saved: "Thanks! The model got your answer ({l}) and will learn from it at the next update. Corrections so far: {n}.", fb_sending: "Sending…",
+  fb_saved: "Thanks! The model got your answer ({l}) and will learn from it at the next update. Corrections so far: {n}.", fb_sending: "Sending…", fb_consent: "Tick the consent box above first, then press the button again.",
   disclaimer: "Experimental model. The result is a probability, not proof.",
   c_title: "Grow the dataset",
   c_sub: "Read the sentence aloud, listen back, then save. Use one name per person. For AI examples, play a TTS voice from a phone and record it here with the label ai.",
@@ -515,7 +517,7 @@ const I18N = {
   tl_title: "Vaqt bo'yicha SI ehtimoli", tl_sub: "har bir ustun = 2 s",
   unsure_note: "Model ishonchsiz. Musiqasiz, aniq nutqdan iborat uzunroq (5–15 s) yozuv bilan urinib ko'ring.",
   fb_q: "Javob noto'g'rimi? Modelni o'rgating:", fb_ai: "Bu SI edi", fb_human: "Bu odam edi",
-  fb_saved: "Rahmat! Model javobingizni oldi (“{l}”) va keyingi yangilanishda undan o'rganadi. Jami tuzatishlar: {n}.", fb_sending: "Yuborilmoqda…",
+  fb_saved: "Rahmat! Model javobingizni oldi (“{l}”) va keyingi yangilanishda undan o'rganadi. Jami tuzatishlar: {n}.", fb_sending: "Yuborilmoqda…", fb_consent: "Avval yuqoridagi rozilik belgisini qo'ying, keyin tugmani yana bosing.",
   disclaimer: "Eksperimental model. Natija — bu ehtimollik, isbot emas.",
   c_title: "Ma'lumotlar to'plamini kengaytiring",
   c_sub: "Gapni ovoz chiqarib o'qing, tinglab ko'ring va saqlang. Har bir odam uchun bitta ism. SI namunalari uchun TTS ovozini telefondan ijro eting va bu yerda ai belgisi bilan yozib oling.",
@@ -574,7 +576,7 @@ const I18N = {
   tl_title: "Вероятность ИИ во времени", tl_sub: "каждый столбец = 2 с",
   unsure_note: "Модель не уверена. Попробуйте запись подлиннее (5–15 с) с чистой речью без музыки.",
   fb_q: "Ответ неверный? Научите модель:", fb_ai: "Это был ИИ", fb_human: "Это был человек",
-  fb_saved: "Спасибо! Модель получила ваш ответ («{l}») и учтёт его при следующем обновлении. Всего исправлений: {n}.", fb_sending: "Отправка…",
+  fb_saved: "Спасибо! Модель получила ваш ответ («{l}») и учтёт его при следующем обновлении. Всего исправлений: {n}.", fb_sending: "Отправка…", fb_consent: "Сначала отметьте согласие выше, затем нажмите кнопку ещё раз.",
   disclaimer: "Экспериментальная модель. Результат — вероятность, а не доказательство.",
   c_title: "Пополните датасет",
   c_sub: "Прочитайте предложение вслух, прослушайте и сохраните. Одно имя на человека. Для примеров ИИ воспроизведите TTS-голос с телефона и запишите здесь с меткой ai.",
@@ -945,7 +947,7 @@ function showResult(d) {
 
 document.querySelectorAll("#fb button").forEach(b => b.onclick = async () => {
   if (!current) return;
-  if (!$("consent").checked) { fbSay(t("err_consent"), "err"); return; }
+  if (!$("consent").checked) { fbSay(t("fb_consent"), "err"); return; }
   const fd = new FormData(); fd.append("audio", current, current.name); fd.append("label", b.dataset.label); fd.append("source", currentIsMic ? "mic" : "file"); addContrib(fd);
   document.querySelectorAll("#fb button").forEach(x => x.disabled = true);
   fbSay(t("fb_sending"), "");
@@ -978,7 +980,12 @@ try {
   $("consent").checked = localStorage.getItem("vox_consent") === "v1";
 } catch (e) {}
 $("accessCode").addEventListener("change", () => { try { localStorage.setItem("vox_code", $("accessCode").value.trim()); } catch (e) {} });
-$("consent").addEventListener("change", () => { try { localStorage.setItem("vox_consent", $("consent").checked ? "v1" : ""); } catch (e) {} });
+// the same consent box is shown in the Collect tab and next to the feedback buttons: keep both in sync
+["consent", "fbConsent"].forEach(id => $(id).addEventListener("change", () => {
+  const on = $(id).checked; $("consent").checked = on; $("fbConsent").checked = on;
+  try { localStorage.setItem("vox_consent", on ? "v1" : ""); } catch (e) {}
+}));
+$("fbConsent").checked = $("consent").checked;
 $("save").onclick = async () => {
   if (!collected) return;
   if (!$("consent").checked) { $("cstatus").textContent = t("err_consent"); $("cstatus").classList.add("err"); return; }
