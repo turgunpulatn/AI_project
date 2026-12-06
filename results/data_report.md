@@ -2,8 +2,8 @@
 
 | Class | Files | Skipped | Groups | Raw audio (min) | After cleaning (min) | Windows (incl. aug) |
 |---|---|---|---|---|---|---|
-| human | 9647 | 0 | 4885 | 1711.8 | 1477.3 | 57776 |
-| ai | 9526 | 3 | 2813 | 1430.0 | 1275.5 | 55438 |
+| human | 9786 | 0 | 4885 | 1749.4 | 1513.9 | 59718 |
+| ai | 9558 | 3 | 2813 | 1434.9 | 1280.2 | 55878 |
 
 ## Per language (files)
 
@@ -11,7 +11,7 @@
 |---|---|---|
 | en | 3852 | 3836 |
 | ru | 2857 | 3228 |
-| team | 74 | 52 |
+| team | 213 | 84 |
 | uz | 2864 | 2407 |
 
 ## AI files per attack type
@@ -28,12 +28,12 @@
 | Neural TTS (Google) | 500 |
 | Voice changer: robot | 359 |
 | Classic TTS (Windows SAPI) | 60 |
+| User-reported mistakes | 53 |
 | Neural TTS (online voice site, en / ru) | 42 |
-| User-reported mistakes | 21 |
 | AI played through a real speaker | 18 |
 | Other AI | 6 |
 
 Mean loudness before: -27.2 dBFS (std 10.4) -> after: -20.0 dBFS (std 0.2)
-Silence removed: 388.8 min
+Silence removed: 390.1 min
 
 ![before/after](preprocessing_example.png)

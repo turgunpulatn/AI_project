@@ -3,118 +3,118 @@
   {
    "key": "human",
    "name": "Real human",
-   "n": 29269,
-   "acc": 0.9679524411493389
+   "n": 30242,
+   "acc": 0.9665035381257854
   },
   {
    "key": "edge",
    "name": "Neural TTS (Microsoft)",
    "n": 9675,
-   "acc": 0.9828423772609819
+   "acc": 0.985219638242894
   },
   {
    "key": "feedback",
    "name": "User-reported mistakes",
-   "n": 147,
-   "acc": 0.3877551020408163
+   "n": 371,
+   "acc": 0.1752021563342318
   },
   {
    "key": "gtts",
    "name": "Neural TTS (Google)",
    "n": 1500,
-   "acc": 0.8753333333333333
+   "acc": 0.9093333333333333
   },
   {
    "key": "other",
    "name": "Other AI",
    "n": 34,
-   "acc": 0.7352941176470589
+   "acc": 0.11764705882352941
   },
   {
    "key": "piper",
    "name": "Neural TTS (Piper / VITS)",
    "n": 3780,
-   "acc": 0.921957671957672
+   "acc": 0.9185185185185185
   },
   {
    "key": "replay",
    "name": "AI played through a real speaker",
    "n": 126,
-   "acc": 0.3968253968253968
+   "acc": 0.30952380952380953
   },
   {
    "key": "sapi",
    "name": "Classic TTS (Windows SAPI)",
    "n": 180,
-   "acc": 0.95
+   "acc": 0.9444444444444444
   },
   {
    "key": "vcclassic",
    "name": "Voice changer: speed+pitch",
    "n": 1675,
-   "acc": 0.8161194029850747
+   "acc": 0.808955223880597
   },
   {
    "key": "vcgender",
    "name": "Voice changer: formant / gender",
    "n": 2579,
-   "acc": 0.9232260566110896
+   "acc": 0.9193485847227607
   },
   {
    "key": "vcpitch",
    "name": "Voice changer: pitch shift",
    "n": 3118,
-   "acc": 0.9778704297626684
+   "acc": 0.977228992944195
   },
   {
    "key": "vcrobot",
    "name": "Voice changer: robot",
    "n": 1089,
-   "acc": 0.9871441689623508
+   "acc": 0.9880624426078971
   },
   {
    "key": "vocoder",
    "name": "Vocoder resynthesis",
    "n": 2173,
-   "acc": 0.9461573861021629
+   "acc": 0.9360331339162449
   },
   {
    "key": "voicelab",
    "name": "Neural TTS (online voice site, en / ru)",
    "n": 126,
-   "acc": 0.8253968253968254
+   "acc": 0.8571428571428571
   },
   {
    "key": "xtts",
    "name": "Voice cloning (XTTS-v2)",
    "n": 2619,
-   "acc": 0.8900343642611683
+   "acc": 0.8942344406261932
   }
  ],
  "lang": [
   {
    "key": "en",
    "n": 23112,
-   "human_acc": 0.9544747753973739,
-   "ai_acc": 0.9465152565880721
+   "human_acc": 0.9517968210089841,
+   "ai_acc": 0.9470353675450763
   },
   {
    "key": "ru",
    "n": 18295,
-   "human_acc": 0.9878886689181321,
-   "ai_acc": 0.9141944787803873
+   "human_acc": 0.9863747525328985,
+   "ai_acc": 0.9164606510094767
   },
   {
    "key": "team",
-   "n": 830,
-   "human_acc": 0.4876543209876543,
-   "ai_acc": 0.6627906976744186
+   "n": 2027,
+   "human_acc": 0.8142563399588759,
+   "ai_acc": 0.375
   },
   {
    "key": "uz",
    "n": 15853,
-   "human_acc": 0.9932714617169374,
-   "ai_acc": 0.9610120282040647
+   "human_acc": 0.9922273781902552,
+   "ai_acc": 0.960044241670123
   }
  ]
 }
