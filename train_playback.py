@@ -105,9 +105,9 @@ def pick_files(n_sample):
     mic_ai = [f for f in ai if name(f).startswith("me-") and name(f).split("__")[-1].split("-")[0] not in
               (MANIPULATIONS - {"feedback"}) and is_mic_feedback(f)]
     real = [f for f in human + ai if "__replay-" in f] + mic_ai
-    # live voices: team mic recordings + "It was a human" feedback recorded with the microphone
-    live = [f for f in human if name(f).startswith(("me-", "human_")) and "__replay-" not in f
-            and ("__feedback-" not in f or "__feedback-mic-" in f)]
+    # live voices: the team's own mic recordings. Not "It was a human" feedback: that says the voice is a real person,
+    # not that it was spoken live (classmates also played videos of real people from a phone into the mic)
+    live = [f for f in human if name(f).startswith(("me-", "human_")) and "__replay-" not in f and "__feedback-" not in f]
     used = set(real) | set(live)
     rest = [f for f in human + ai if f not in used]
     return real, live, random.Random(0).sample(rest, min(n_sample, len(rest))), len(mic_ai)

@@ -446,11 +446,11 @@ const I18N = {
   wait_title: "No audio yet", wait_sub: "Record, upload or pick a sample, then press “Analyze voice”.",
   stamp_ai: "Synthetic", stamp_human: "Human", stamp_unsure: "Uncertain",
   v_ai: "This voice is most likely AI-generated.", v_human: "This sounds like a real person.",
-  v_played: "This voice is coming from a device, not from a live person.",
+  v_played: "An AI voice played from a device (phone, laptop, speaker).",
   v_unsure: "Hard to tell — leaning {x}.", x_ai: "AI", x_human: "human",
-  stamp_played: "Not live", stamp_live: "Live", v_live: "A live voice, not played from a device.",
-  x_played: "played from a device", x_live: "live voice",
-  mic_note: "<b>Recorded with the microphone,</b> so the playback check decides: on live microphone audio it is much more reliable than the voice model (see How it works). The voice model alone says {v}% AI.",
+  stamp_played: "Synthetic", stamp_live: "Live", v_live: "A live voice, not played from a device.",
+  x_played: "AI from a device", stamp_rec: "Recording", v_rec: "A real person, but played from a device (a recording or video), not spoken live.", x_live: "live voice",
+  mic_note: "<b>Recorded with the microphone.</b> It counts as AI only if both checks agree: the sound comes from a device (playback check: {p}%) and the voice itself sounds AI (voice model: {v}%). A video of a real person played from a phone is a recording, not AI.",
   conf: "Confidence: {c}", c_high: "high", c_medium: "medium", c_low: "low", dur: "{s} s audio", lat: "{ms} ms",
   bar_ai: "AI", bar_human: "Human", bar_pb: "Playback",
   pbwarn: "<b>Played from a device.</b> This voice sounds like it comes from a phone, laptop or speaker, not spoken live. In a call or a voice check, that's a typical sign of a fake.",
@@ -473,7 +473,7 @@ const I18N = {
   s3: "Augmentation", s3t: "Phone and laptop speaker replay, laptop mic hiss and auto-gain, room echo, codecs and noise — on both classes.",
   s4: "Features", s4t: "2 s windows → log-mel and linear-frequency spectrograms + features of frozen speech encoders (XLS-R 300M, WavLM-Large, WavLM-Base+).",
   s5: "Model", s5t: "Two own CNNs trained from scratch + our classifiers on the 3 encoders, a weighted average; best of 20 experiments in grouped cross-validation.",
-  s6: "Decision", s6t: "Uploaded file: window scores averaged → AI probability and timeline. Microphone: the playback check decides (calibrated on our real recordings).",
+  s6: "Decision", s6t: "Uploaded file: window scores averaged → AI probability and timeline. Microphone: AI only if the sound comes from a device (playback check, calibrated on our real recordings) and the voice model also says AI.",
   a_data: "Dataset", no_data: "No processed data yet.",
   k_hr: "human recordings", k_hg: "human groups", k_hm: "human minutes", k_ar: "AI recordings", k_ag: "AI groups", k_am: "AI minutes",
   a_exp: "Experiments", a_exp_sub: "Same folds and metrics for every row; test voices were never heard in training. EER = equal error rate (lower is better).",
@@ -505,11 +505,11 @@ const I18N = {
   wait_title: "Hali audio yo'q", wait_sub: "Ovoz yozing, fayl yuklang yoki namunani tanlang, so'ng “Tahlil qilish”ni bosing.",
   stamp_ai: "Sun'iy", stamp_human: "Inson", stamp_unsure: "Noaniq",
   v_ai: "Bu ovoz katta ehtimol bilan sun'iy intellekt tomonidan yaratilgan.", v_human: "Bu haqiqiy odamning ovoziga o'xshaydi.",
-  v_played: "Bu ovoz tirik odamdan emas, qurilmadan kelmoqda.",
+  v_played: "Qurilmadan (telefon, noutbuk, karnay) ijro etilgan SI ovozi.",
   v_unsure: "Aniqlash qiyin — {x} tomonga moyil.", x_ai: "SI", x_human: "inson",
-  stamp_played: "Jonli emas", stamp_live: "Jonli", v_live: "Jonli ovoz, qurilmadan ijro etilmagan.",
-  x_played: "qurilmadan ijro", x_live: "jonli ovoz",
-  mic_note: "<b>Mikrofonda yozildi,</b> shuning uchun qurilma tekshiruvi qaror qiladi: jonli mikrofon ovozida u ovoz modelidan ancha ishonchli (Qanday ishlaydi bo'limiga qarang). Ovoz modelining o'zi: {v}% SI.",
+  stamp_played: "Sun'iy", stamp_live: "Jonli", v_live: "Jonli ovoz, qurilmadan ijro etilmagan.",
+  x_played: "qurilmadan SI", stamp_rec: "Yozuv", v_rec: "Haqiqiy odam, lekin qurilmadan ijro etilgan (yozuv yoki video), jonli emas.", x_live: "jonli ovoz",
+  mic_note: "<b>Mikrofonda yozildi.</b> Ikkala tekshiruv rozi bo'lsagina SI deyiladi: ovoz qurilmadan keladi (qurilma tekshiruvi: {p}%) va ovozning o'zi SI ga o'xshaydi (ovoz modeli: {v}%). Telefondan qo'yilgan haqiqiy odam videosi bu yozuv, SI emas.",
   conf: "Ishonch: {c}", c_high: "yuqori", c_medium: "o'rtacha", c_low: "past", dur: "{s} s audio", lat: "{ms} ms",
   bar_ai: "SI", bar_human: "Inson", bar_pb: "Qurilma",
   pbwarn: "<b>Qurilmadan ijro etilgan.</b> Bu ovoz jonli gapirilmagan — telefon, noutbuk yoki karnaydan eshitilmoqda. Qo'ng'iroq yoki ovozli tekshiruvda bu soxtalikning odatiy belgisi.",
@@ -532,7 +532,7 @@ const I18N = {
   s3: "Augmentatsiya", s3t: "Telefon va noutbuk karnayidan ijro, mikrofon shovqini va avto-kuchaytirish, xona aks-sadosi, kodeklar va shovqin — ikkala sinfga ham.",
   s4: "Belgilar", s4t: "2 s oynalar → log-mel va chiziqli chastotali spektrogrammalar + muzlatilgan nutq enkoderlarining belgilari (XLS-R 300M, WavLM-Large, WavLM-Base+).",
   s5: "Model", s5t: "Noldan o'qitilgan ikkita CNN + 3 ta enkoder ustidagi klassifikatorlarimiz, vaznli o'rtacha; guruhlangan kross-validatsiyada 20 ta tajribaning eng yaxshisi.",
-  s6: "Qaror", s6t: "Yuklangan fayl: oyna natijalari o'rtachalanadi → SI ehtimoli va vaqt chizig'i. Mikrofon: qurilma tekshiruvi qaror qiladi (haqiqiy yozuvlarimizda kalibrlangan).",
+  s6: "Qaror", s6t: "Yuklangan fayl: oyna natijalari o'rtachalanadi → SI ehtimoli va vaqt chizig'i. Mikrofon: ovoz qurilmadan kelsa (haqiqiy yozuvlarimizda kalibrlangan qurilma tekshiruvi) va ovoz modeli ham SI desa, SI.",
   a_data: "Ma'lumotlar", no_data: "Hali qayta ishlangan ma'lumot yo'q.",
   k_hr: "inson yozuvlari", k_hg: "inson guruhlari", k_hm: "inson daqiqalari", k_ar: "SI yozuvlari", k_ag: "SI guruhlari", k_am: "SI daqiqalari",
   a_exp: "Tajribalar", a_exp_sub: "Har bir qator uchun bir xil bo'linmalar va metrikalar; test ovozlari o'qitishda eshitilmagan. EER — teng xatolik darajasi (past bo'lsa, yaxshi).",
@@ -564,11 +564,11 @@ const I18N = {
   wait_title: "Аудио пока нет", wait_sub: "Запишите, загрузите или выберите пример, затем нажмите «Анализировать».",
   stamp_ai: "Синтез", stamp_human: "Человек", stamp_unsure: "Неясно",
   v_ai: "Этот голос, скорее всего, создан ИИ.", v_human: "Похоже на живого человека.",
-  v_played: "Голос звучит из устройства, а не от живого человека.",
+  v_played: "Голос ИИ, воспроизведённый с устройства (телефон, ноутбук, колонка).",
   v_unsure: "Трудно сказать — скорее {x}.", x_ai: "ИИ", x_human: "человек",
-  stamp_played: "Не вживую", stamp_live: "Вживую", v_live: "Живой голос, не воспроизведён с устройства.",
-  x_played: "воспроизведение с устройства", x_live: "живой голос",
-  mic_note: "<b>Записано с микрофона,</b> поэтому решает проверка воспроизведения: на живом звуке с микрофона она намного надёжнее голосовой модели (см. «Как это работает»). Голосовая модель отдельно: {v}% ИИ.",
+  stamp_played: "Синтез", stamp_live: "Вживую", v_live: "Живой голос, не воспроизведён с устройства.",
+  x_played: "ИИ с устройства", stamp_rec: "Запись", v_rec: "Реальный человек, но звук с устройства (запись или видео), а не вживую.", x_live: "живой голос",
+  mic_note: "<b>Записано с микрофона.</b> «ИИ» только если обе проверки согласны: звук идёт из устройства (проверка воспроизведения: {p}%) и сам голос похож на ИИ (голосовая модель: {v}%). Видео реального человека с телефона — это запись, а не ИИ.",
   conf: "Уверенность: {c}", c_high: "высокая", c_medium: "средняя", c_low: "низкая", dur: "{s} с аудио", lat: "{ms} мс",
   bar_ai: "ИИ", bar_human: "Человек", bar_pb: "С устройства",
   pbwarn: "<b>Воспроизведено с устройства.</b> Голос звучит из телефона, ноутбука или колонки, а не вживую. В звонке или голосовой проверке это типичный признак подделки.",
@@ -591,7 +591,7 @@ const I18N = {
   s3: "Аугментация", s3t: "Воспроизведение через динамик телефона и ноутбука, шум и автоусиление микрофона, эхо комнаты, кодеки и шум — для обоих классов.",
   s4: "Признаки", s4t: "Окна 2 с → лог-мел и линейная спектрограммы + признаки замороженных речевых энкодеров (XLS-R 300M, WavLM-Large, WavLM-Base+).",
   s5: "Модель", s5t: "Две свои CNN с нуля + наши классификаторы на 3 энкодерах, взвешенное среднее; лучший из 20 экспериментов в групповой кросс-валидации.",
-  s6: "Решение", s6t: "Загруженный файл: оценки окон усредняются → вероятность ИИ и график. Микрофон: решает проверка воспроизведения (откалибрована на наших реальных записях).",
+  s6: "Решение", s6t: "Загруженный файл: оценки окон усредняются → вероятность ИИ и график. Микрофон: «ИИ» только если звук идёт из устройства (проверка воспроизведения, откалибрована на наших записях) и голосовая модель тоже говорит ИИ.",
   a_data: "Датасет", no_data: "Обработанных данных пока нет.",
   k_hr: "записи людей", k_hg: "группы людей", k_hm: "минуты людей", k_ar: "записи ИИ", k_ag: "группы ИИ", k_am: "минуты ИИ",
   a_exp: "Эксперименты", a_exp_sub: "Одинаковые фолды и метрики для всех строк; тестовые голоса не встречались при обучении. EER — равный уровень ошибок (чем ниже, тем лучше).",
@@ -903,9 +903,10 @@ function paintVerdict(d) {
   // Uploaded file: the voice model; a high playback score is then shown as an extra warning.
   const isAi = d.prediction !== "Human", unsure = d.confidence === "low", byPb = d.decided_by === "playback";
   const pb = d.playback, played = !byPb && pb !== null && pb !== undefined && pb >= 50;
-  const strong = played && pb >= PB_STRONG;
-  const kind = unsure ? "warn" : isAi ? "ai" : "human";
-  const [sAi, sHu, vAi, vHu, xAi, xHu] = byPb ? ["stamp_played", "stamp_live", "v_played", "v_live", "x_played", "x_live"]
+  const strong = played && pb >= PB_STRONG, rec = byPb && d.played >= 50;
+  const kind = unsure || (rec && !isAi) ? "warn" : isAi ? "ai" : "human";
+  // Microphone: AI = played from a device AND sounds AI; a played human voice (e.g. a phone video) is a "recording".
+  const [sAi, sHu, vAi, vHu, xAi, xHu] = byPb ? ["stamp_played", rec ? "stamp_rec" : "stamp_live", "v_played", rec ? "v_rec" : "v_live", "x_played", rec ? "x_human" : "x_live"]
                                                : ["stamp_ai", "stamp_human", "v_ai", "v_human", "x_ai", "x_human"];
   $("stamp").className = "stamp " + kind;
   $("stamp").textContent = t(unsure ? "stamp_unsure" : isAi ? sAi : sHu);
@@ -916,7 +917,7 @@ function paintVerdict(d) {
   $("unsureNote").textContent = unsure ? t("unsure_note") : "";
   $("gnum").style.color = `var(--${kind})`;
   $("gfill").style.stroke = `var(--${kind})`;
-  $("pbwarn").innerHTML = byPb ? t("mic_note", {v: d.voice_ai}) : t(strong || isAi ? "pbwarn" : "pbweak");
+  $("pbwarn").innerHTML = byPb ? t("mic_note", {v: d.voice_ai, p: Math.round(d.played)}) : t(strong || isAi ? "pbwarn" : "pbweak");
   return {kind, played: played || byPb, pb};
 }
 
@@ -934,7 +935,8 @@ function showResult(d) {
   led($("aled"), d.ai, "var(--ai)"); led($("hled"), d.human, "var(--human)");
   const hasPb = pb !== null && pb !== undefined;
   $("pbrow").classList.toggle("hidden", !hasPb); $("pbwarn").classList.toggle("hidden", !played);
-  if (hasPb) { $("pnum").textContent = pb + "%"; led($("pled"), pb, "var(--warn)"); }
+  const pv = d.played ?? pb;   // microphone: calibrated, 50% = threshold
+  if (hasPb) { $("pnum").textContent = pv + "%"; led($("pled"), pv, "var(--warn)"); }
   const n = d.timeline.length;
   $("timeline").innerHTML = d.timeline.map((p, i) =>
     `<div title="${i}–${i + 2} s: ${p}%" style="height:${Math.max(p, 4)}%;background:${p >= 50 ? "var(--ai)" : "var(--human)"};animation-delay:${i * 45}ms"></div>`).join("");

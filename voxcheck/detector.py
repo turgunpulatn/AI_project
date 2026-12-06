@@ -92,15 +92,17 @@ class Detector:
         return p_ai, pb
 
     def analyze(self, path, mic=False):
-        """mic=True: recorded with the microphone in the app -> the calibrated playback rule decides."""
+        """mic=True: recorded with the microphone in the app. Then AI = played from a device AND the voice sounds AI
+        (score = the smaller of the two). A recorded human (e.g. a video played from a phone) is played, but not AI."""
         t0 = time.perf_counter()
         raw = A.load_audio(path)
         wins = A.prepare(raw)                             # ValueError for silence / too short
         p_voice, pb = self._scores(wins, {})
         voice = aggregate(p_voice, self.meta.get("agg", "mean"))
         by_playback = mic and pb is not None and self.mic_threshold is not None
-        p_win = calibrated(pb, self.mic_threshold) if by_playback else p_voice
-        ai = float(calibrated(np.mean(pb), self.mic_threshold)) if by_playback else voice
+        played = float(calibrated(np.mean(pb), self.mic_threshold)) if by_playback else None
+        p_win = np.minimum(calibrated(pb, self.mic_threshold), p_voice) if by_playback else p_voice
+        ai = min(played, voice) if by_playback else voice
         margin = abs(ai - 0.5) * 2
         return {
             "prediction": "AI-generated" if ai >= 0.5 else "Human",
@@ -110,6 +112,7 @@ class Detector:
             "playback": None if pb is None else round(float(np.mean(pb)) * 100, 1),
             "timeline": [round(float(p) * 100, 1) for p in p_win],     # AI % per 2 s window, 1 s step
             "decided_by": "playback" if by_playback else "voice",
+            "played": None if played is None else round(played * 100, 1),  # microphone: % played from a device (50 = threshold)
             "voice_ai": round(voice * 100, 1),                           # the voice model alone
             "duration_s": round(len(raw) / A.SR, 1),
             "latency_ms": round((time.perf_counter() - t0) * 1000),

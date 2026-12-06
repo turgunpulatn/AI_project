@@ -145,6 +145,24 @@ Whether the sound comes from a loudspeaker is what really separates them, and ad
 So in the app, **a microphone recording is judged by the playback detector** with a calibrated threshold, and an uploaded file by
 the voice model; the page shows both scores.
 
+**Update after the class test (videos of real people).** Classmates played YouTube Shorts of real people from a phone into the
+mic, and the playback rule alone called them AI: correct that the sound came from a device, wrong as an answer. On these
+recordings, which no model had seen, the voice model said "human" on every one. So the microphone rule is now
+**AI = played from a device AND the voice model says AI** (score = the smaller of the two). Three answers: live voice /
+a real person played from a device ("recording") / AI played from a device. Counted on all real mic recordings (the
+team's live voices and scripted replays were in the voice model's training, the classmates' recordings were not):
+
+| Real mic recordings | Called AI, playback only | Called AI, new rule |
+|---|---|---|
+| Real people played from a phone (videos, scripted replays; 110) | 81 | **0** |
+| Live voices of the team (62) | 1 | **0** |
+| AI played from a phone, scripted (18) | 18 | **18** |
+| AI played by classmates, newest TTS voices (26) | **21** | 6 |
+
+Honest limit: the voice model misses most of the classmates' newest AI voices once they go through a phone speaker. Their
+corrections are saved, so the next retraining learns them. `train_playback.py` no longer counts "It was a human" corrections
+as live voices, because a real person's video played from a phone is human but not live.
+
 **Data versions** (same model E12, same folds). Russian and Uzbek AI speech first came from only 2 native voices each, so we added
 voice identities twice: v2 = multilingual Edge voices and Turkish / Azerbaijani / Kazakh voices reading ru / uz text, 8 more English
 Piper voices (+773 files); v3 = Piper voices of *neighbouring* languages (Ukrainian, Kazakh, Bulgarian reading Russian; Turkish and

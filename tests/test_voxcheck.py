@@ -134,6 +134,8 @@ def test_app_endpoints():
         has_rule = detector.playback is not None and detector.mic_threshold is not None
         assert m["decided_by"] == ("playback" if has_rule else "voice") and d["decided_by"] == "voice"
         assert m["voice_ai"] == d["voice_ai"] and (m["ai"] >= 50) == (m["prediction"] != "Human")
+        if has_rule:      # microphone: AI only if played from a device AND the voice sounds AI
+            assert abs(m["ai"] - min(m["played"], m["voice_ai"])) <= 0.1
     bad = c.post("/analyze", data={"audio": (io.BytesIO(b"not audio"), "x.mp3")},
                  content_type="multipart/form-data")
     assert bad.status_code == 400
