@@ -439,7 +439,7 @@ const I18N = {
   st_start: "Record or upload audio to start.", st_ready: "Ready. Press “Analyze voice”.",
   st_short: "Recording too short — speak for at least 2 seconds.", st_big: "File is larger than 25 MB.",
   st_notaudio: "That doesn't look like an audio file.", st_timeout: "Timed out — try a shorter clip.",
-  st_server: "Server is not running.", mic_blocked: "Microphone blocked — allow it in the address bar.",
+  st_server: "Server is not running.", mic_blocked: "Microphone blocked. Allow it for this site (lock icon in the address bar) and for the browser in Windows / phone settings (Privacy → Microphone), then reload.", mic_none: "No microphone found on this device.", mic_busy: "The microphone is busy or unavailable. Close apps that use it (Zoom, Discord, a call) and reload.", mic_noapi: "This browser cannot use the microphone. Open the link in Chrome or Safari, not inside Telegram / Instagram.",
   rec_done: "Recorded {s} s — press to record again", mic_rec_name: "Microphone recording ({s} s)", sample_name: "Sample: ",
   hint_keys: "<kbd>R</kbd> record / stop · <kbd>Enter</kbd> analyze",
   meter_human: "Human", meter_ai: "AI", ai_prob: "AI probability",
@@ -498,7 +498,7 @@ const I18N = {
   st_start: "Boshlash uchun ovoz yozing yoki fayl yuklang.", st_ready: "Tayyor. “Tahlil qilish” tugmasini bosing.",
   st_short: "Yozuv juda qisqa — kamida 2 soniya gapiring.", st_big: "Fayl 25 MB dan katta.",
   st_notaudio: "Bu audio faylga o'xshamaydi.", st_timeout: "Vaqt tugadi — qisqaroq yozuv bilan urinib ko'ring.",
-  st_server: "Server ishlamayapti.", mic_blocked: "Mikrofon bloklangan — manzil satrida ruxsat bering.",
+  st_server: "Server ishlamayapti.", mic_blocked: "Mikrofon bloklangan. Bu sayt uchun ruxsat bering (manzil satridagi qulf belgisi) va Windows / telefon sozlamalarida brauzerga (Maxfiylik → Mikrofon), so'ng sahifani yangilang.", mic_none: "Bu qurilmada mikrofon topilmadi.", mic_busy: "Mikrofon band yoki ishlamayapti. Uni ishlatayotgan ilovalarni yoping (Zoom, Discord, qo'ng'iroq) va sahifani yangilang.", mic_noapi: "Bu brauzer mikrofondan foydalana olmaydi. Havolani Telegram / Instagram ichida emas, Chrome yoki Safari'da oching.",
   rec_done: "{s} s yozildi — qayta yozish uchun bosing", mic_rec_name: "Mikrofon yozuvi ({s} s)", sample_name: "Namuna: ",
   hint_keys: "<kbd>R</kbd> yozish / to'xtatish · <kbd>Enter</kbd> tahlil",
   meter_human: "Inson", meter_ai: "SI", ai_prob: "SI ehtimoli",
@@ -557,7 +557,7 @@ const I18N = {
   st_start: "Запишите или загрузите аудио, чтобы начать.", st_ready: "Готово. Нажмите «Анализировать».",
   st_short: "Слишком короткая запись — говорите хотя бы 2 секунды.", st_big: "Файл больше 25 МБ.",
   st_notaudio: "Это не похоже на аудиофайл.", st_timeout: "Время вышло — попробуйте запись покороче.",
-  st_server: "Сервер не запущен.", mic_blocked: "Микрофон заблокирован — разрешите его в адресной строке.",
+  st_server: "Сервер не запущен.", mic_blocked: "Микрофон заблокирован. Разрешите его для сайта (замок в адресной строке) и для браузера в настройках Windows / телефона (Конфиденциальность → Микрофон), затем обновите страницу.", mic_none: "На этом устройстве не найден микрофон.", mic_busy: "Микрофон занят или недоступен. Закройте приложения, которые его используют (Zoom, Discord, звонок), и обновите страницу.", mic_noapi: "Этот браузер не может использовать микрофон. Откройте ссылку в Chrome или Safari, а не внутри Telegram / Instagram.",
   rec_done: "Записано {s} с — нажмите, чтобы записать снова", mic_rec_name: "Запись с микрофона ({s} с)", sample_name: "Пример: ",
   hint_keys: "<kbd>R</kbd> запись / стоп · <kbd>Enter</kbd> анализ",
   meter_human: "Человек", meter_ai: "ИИ", ai_prob: "Вероятность ИИ",
@@ -740,12 +740,20 @@ const Rec = {
     this.state = "starting"; this.ui = ui; this.onDone = onDone;
     ui.btn.disabled = true;
     try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("no mic api");
-      this.stream = await navigator.mediaDevices.getUserMedia(
-        {audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1}});
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw {name: "NoApi"};
+      try {
+        this.stream = await navigator.mediaDevices.getUserMedia(
+          {audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1}});
+      } catch (e) {                     // some devices refuse these settings: try once more with plain audio
+        if (e.name === "NotAllowedError" || e.name === "SecurityError") throw e;
+        this.stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      }
     } catch (e) {
       this.state = "idle"; ui.btn.disabled = false;
-      ui.timer.textContent = t("mic_blocked");
+      // say the real reason: blocked / no microphone / busy / browser without microphone access
+      const why = {NotAllowedError: "mic_blocked", SecurityError: "mic_blocked", NotFoundError: "mic_none",
+                   NotReadableError: "mic_busy", AbortError: "mic_busy", NoApi: "mic_noapi"}[e.name] || "mic_busy";
+      ui.timer.textContent = t(why) + (e.name && e.name !== "NoApi" ? ` (${e.name})` : "");
       return;
     }
     this.pcm = []; this.chunks = []; this.mr = null;
