@@ -11,6 +11,7 @@
   fl-uz-s1591__4967621184651376579.wav  human, uz (FLEURS sentence 1591)
   me-gulbara__a1b2c3d4.wav              human, team microphone recording
   edge-ru-ru-dmitry__0003.mp3           AI, Microsoft neural TTS
+  voicelab-en__en-000.wav               AI, voices made on an online TTS site (group = site + language)
   fl-ru-s20__vcgender-9f3e.wav          AI, voice changer applied to a real Russian voice
   fl-tr-s77__xtts-tr-0004.wav           AI, XTTS voice clone of that speaker
 """
@@ -27,6 +28,7 @@ ATTACK_NAMES = {
     "gtts": "Neural TTS (Google)", "piper": "Neural TTS (Piper / VITS)", "xtts": "Voice cloning (XTTS-v2)",
     "vcpitch": "Voice changer: pitch shift", "vcgender": "Voice changer: formant / gender",
     "vcclassic": "Voice changer: speed+pitch", "vcrobot": "Voice changer: robot", "vocoder": "Vocoder resynthesis",
+    "voicelab": "Neural TTS (online voice site, en / ru)",
     "replay": "AI played through a real speaker", "feedback": "User-reported mistakes", "other": "Other AI",
 }
 

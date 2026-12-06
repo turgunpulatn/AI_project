@@ -4,7 +4,7 @@ VoxCheck tells whether a voice recording is a **real person** or **fake**: text-
 changed with a voice-changer app. Phone scammers use all three ("mom, I lost my phone, send money", "this is your bank's
 security service..."). It works in **Uzbek, English and Russian**.
 
-**Own dataset (19,128 recordings) → cleaning + attack simulation → 20 compared experiments → our CNNs + frozen speech encoders → web app**
+**Own dataset (19,170 recordings) → cleaning + attack simulation → 20 compared experiments → our CNNs + frozen speech encoders → web app**
 
 ## Run the demo
 
@@ -63,46 +63,46 @@ All of them use one small library, `voxcheck/`, so training and the app process 
 
 **Metric:** EER (equal error rate) = the error rate at the threshold where "human called AI" and "AI called human" are equally
 frequent. It is the standard metric in voice anti-spoofing; lower is better. All numbers are per recording, out-of-fold,
-from 5-fold cross-validation over 19,128 recordings (9,647 human, 9,481 AI) and their augmented copies.
+from 5-fold cross-validation over 19,170 recordings (9,647 human, 9,523 AI) and their augmented copies.
 The full table with speed and size: `results/experiments.md`.
 
 | # | Approach | Accuracy | ROC-AUC | EER ↓ | EER real mic |
 |---|---|---|---|---|---|
-| E1 | Majority baseline | 0.505 | 0.500 | 0.500 | – |
-| E2 | Logistic regression (99 acoustic features) | 0.644 | 0.684 | 0.386 | 0.526 |
-| E3 | Random forest (our first prototype) | 0.645 | 0.741 | 0.351 | 0.514 |
-| E4 | SVM (RBF) | 0.642 | 0.711 | 0.363 | 0.454 |
-| E5 | Random forest + augmentation | 0.759 | 0.854 | 0.240 | 0.444 |
-| E6 | VoxCNN (own), no augmentation | 0.690 | 0.781 | 0.308 | 0.411 |
-| E7 | VoxCNN small + augmentation | 0.864 | 0.937 | 0.137 | 0.381 |
-| E8 | VoxCNN + augmentation | 0.893 | 0.956 | 0.109 | 0.381 |
-| E10 | VoxCNN-wide + augmentation (own, from scratch, log-mel) | 0.907 | 0.965 | 0.096 | 0.365 |
-| E11 | WavLM-Base+ features (pretrained, frozen) + own MLP | 0.914 | 0.968 | 0.090 | 0.540 |
-| E15 | **XLS-R 300M** features (pretrained on 128 languages incl. Uzbek + Russian, frozen) + own MLP | 0.945 | 0.985 | 0.056 | 0.388 |
-| E16 | **WavLM-Large** features (pretrained, frozen) + own MLP | 0.945 | 0.984 | 0.059 | 0.414 |
-| E13 | VoxCNN-wide on a **linear-frequency** spectrogram (LFCC-style front-end) | 0.898 | 0.962 | 0.104 | 0.381 |
-| E9 | Ensemble E5 + E10 | 0.902 | 0.962 | 0.096 | 0.388 |
-| E12 | Ensemble E10 + E11 | 0.933 | 0.980 | 0.068 | 0.477 |
-| E14 | Ensemble E10 + E13 + E11 | 0.931 | 0.982 | 0.066 | 0.372 |
-| E17 | Ensemble E10 + E15 | 0.946 | 0.986 | 0.055 | 0.414 |
-| E18 | Ensemble E10 + E16 | 0.945 | 0.985 | 0.057 | 0.405 |
-| E19 | Ensemble E10 + E11 + E15 + E16 (previous model) | 0.950 | 0.989 | 0.048 | 0.414 |
-| **E20** | **Weighted ensemble: 0.1 E10 + 0.1 E11 + 0.3 E15 + 0.3 E16 + 0.2 E13 (selected)** | **0.951** | **0.990** | **0.045** | **0.372** |
+| E1 | Majority baseline | 0.504 | 0.500 | 0.500 | – |
+| E2 | Logistic regression (99 acoustic features) | 0.643 | 0.687 | 0.383 | 0.490 |
+| E3 | Random forest (our first prototype) | 0.646 | 0.742 | 0.351 | 0.549 |
+| E4 | SVM (RBF) | 0.642 | 0.711 | 0.360 | 0.392 |
+| E5 | Random forest + augmentation | 0.756 | 0.853 | 0.244 | 0.460 |
+| E6 | VoxCNN (own), no augmentation | 0.691 | 0.783 | 0.308 | 0.414 |
+| E7 | VoxCNN small + augmentation | 0.863 | 0.938 | 0.138 | 0.349 |
+| E8 | VoxCNN + augmentation | 0.893 | 0.956 | 0.111 | 0.326 |
+| E10 | VoxCNN-wide + augmentation (own, from scratch, log-mel) | 0.908 | 0.966 | 0.096 | 0.365 |
+| E11 | WavLM-Base+ features (pretrained, frozen) + own MLP | 0.913 | 0.969 | 0.091 | 0.477 |
+| E15 | **XLS-R 300M** features (pretrained on 128 languages incl. Uzbek + Russian, frozen) + own MLP | 0.943 | 0.985 | 0.059 | 0.391 |
+| E16 | **WavLM-Large** features (pretrained, frozen) + own MLP | 0.943 | 0.984 | 0.058 | 0.435 |
+| E13 | VoxCNN-wide on a **linear-frequency** spectrogram (LFCC-style front-end) | 0.897 | 0.961 | 0.106 | 0.361 |
+| E9 | Ensemble E5 + E10 | 0.902 | 0.963 | 0.095 | 0.335 |
+| E12 | Ensemble E10 + E11 | 0.932 | 0.981 | 0.069 | 0.405 |
+| E14 | Ensemble E10 + E13 + E11 | 0.931 | 0.982 | 0.066 | 0.326 |
+| E17 | Ensemble E10 + E15 | 0.944 | 0.986 | 0.056 | 0.388 |
+| E18 | Ensemble E10 + E16 | 0.944 | 0.985 | 0.055 | 0.388 |
+| E19 | Ensemble E10 + E11 + E15 + E16 (previous model) | 0.950 | 0.989 | 0.048 | 0.411 |
+| **E20** | **Weighted ensemble: 0.2 E10 + 0.1 E11 + 0.3 E15 + 0.3 E16 + 0.1 E13 (selected)** | **0.952** | **0.990** | **0.046** | **0.381** |
 
 *EER real mic* = the team's 126 real laptop-microphone recordings (live speech, AI played from a phone), out-of-fold.
 
 **Why E20.** The bigger frozen encoders gave the largest single gain of the project: alone, XLS-R (E15) and WavLM-Large (E16) beat
-our earlier best ensemble E12 (0.056 / 0.059 vs 0.068). Our CNNs and the encoder classifiers make different mistakes, so combining
-them helps again: the plain average of four (E19) reaches 0.048, and E20, which **learns the weights**, reaches **0.045**
-(0.039 on uz / en / ru, 43% fewer errors than E12). To keep E20 honest, the weights for each test fold are chosen on the other
+our earlier best ensemble E12 (0.059 / 0.058 vs 0.069). Our CNNs and the encoder classifiers make different mistakes, so combining
+them helps again: the plain average of four (E19) reaches 0.048, and E20, which **learns the weights**, reaches **0.046**
+(0.039 on uz / en / ru, 38% fewer errors than E12). To keep E20 honest, the weights for each test fold are chosen on the other
 four folds only, so its score is never tuned on its own test data. It has the best uz / en / ru EER and is selected. Our own
 trained parts (two CNNs + three small MLPs) are 31 MB; the three reused encoders have 94M + 300M + 316M parameters.
 
 **What mattered most** (same folds, EER):
-* Augmentation: our CNN 0.308 → 0.109 (E6 → E8).
+* Augmentation: our CNN 0.308 → 0.111 (E6 → E8).
 * A CNN on spectrograms instead of hand-crafted features: 0.240 → 0.096 (E5 → E10).
-* Frozen self-supervised encoders next to our CNN: 0.090 → 0.068 (E11 → E12), bigger ones 0.068 → 0.048 (E12 → E19),
-  and learned weights 0.048 → 0.045 (E19 → E20).
+* Frozen self-supervised encoders next to our CNN: 0.091 → 0.069 (E11 → E12), bigger ones 0.069 → 0.048 (E12 → E19),
+  and learned weights 0.048 → 0.046 (E19 → E20).
 * Training our CNNs for 20 epochs instead of 12: E10 alone 0.096 → 0.090 on uz / en / ru (one-off study, same folds).
 * More TTS voice identities for ru / uz (see the data versions below).
 
@@ -115,13 +115,13 @@ simulated speaker into a laptop mic.
 | E20 | clean | through speaker → mic |
 |---|---|---|
 | Unseen: new human speakers called human (40 per language) | **100%** | 98.3% |
-| Unseen: MMS-TTS caught (new engine, uz / ru / en) | **100%** | 83.3% |
-| Unseen: new Piper voices caught (ru 96.7%, en 100%) | **98.3%** | 74.1% |
-| Unseen: EER | **0.000** | 0.070 |
+| Unseen: MMS-TTS caught (new engine, uz / ru / en) | **100%** | 80.0% |
+| Unseen: new Piper voices caught (ru 96.7%, en 100%) | **98.3%** | 72.4% |
+| Unseen: EER | **0.000** | 0.071 |
 | Holdout: accuracy (336 clips) | **100%** | 100% |
 
 On clean audio the model generalises to new people, voices and engines. Through a phone it is harder: the previous model E19
-had EER 0.103 there, E20 has 0.070, but about a fifth of new AI voices played through a phone are still missed.
+had EER 0.103 there, E20 has 0.071, but about a fifth of new AI voices played through a phone are still missed.
 
 **Real microphone.** On real laptop-mic recordings every voice model is much weaker (EER 0.35–0.53 in the table above). Most mistakes are
 live clips of one team member speaking far from the laptop: without bass they sound like a phone speaker. Earlier hand tests with
@@ -149,6 +149,10 @@ the voice model; the page shows both scores.
 voice identities twice: v2 = multilingual Edge voices and Turkish / Azerbaijani / Kazakh voices reading ru / uz text, 8 more English
 Piper voices (+773 files); v3 = Piper voices of *neighbouring* languages (Ukrainian, Kazakh, Bulgarian reading Russian; Turkish and
 Kazakh in Cyrillic reading Uzbek; +420 files, 17 identities).
+Last (v4, 19,170 files): 42 clips made on an online TTS site (several en / ru voices; its Chinese and Japanese
+clips were skipped after language ID with Whisper). Before retraining the model already caught 37 of the 42; out-of-fold, with
+that site's voices never in training, 82.5% of their windows are caught. CV and outside tests stayed the same (uz / en / ru EER
+0.039 before and after; unseen phone → mic EER 0.070 → 0.071), and the model now knows this site.
 
 | | v1 (17,917 files) | v2 (18,711) | **v3 (19,128)** |
 |---|---|---|---|

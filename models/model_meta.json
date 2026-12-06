@@ -1,25 +1,25 @@
 {
   "id": "E20",
-  "approach": "Weighted ensemble 0.1 E10 + 0.1 E11 + 0.3 E15 + 0.3 E16 + 0.2 E13",
+  "approach": "Weighted ensemble 0.2 E10 + 0.1 E11 + 0.3 E15 + 0.3 E16 + 0.1 E13",
   "kind": "ens",
   "feat": "ens",
-  "acc": 0.951474021664177,
-  "f1": 0.9502190004309412,
-  "auc": 0.9895396366503908,
-  "eer": 0.045472039776256926,
-  "eer_focus": 0.038798809404077525,
-  "eer_top": 0.0502505121376187,
+  "acc": 0.9520443145802192,
+  "f1": 0.9508527395078931,
+  "auc": 0.9895610704691213,
+  "eer": 0.04554836548551624,
+  "eer_focus": 0.038959782258717844,
+  "eer_top": 0.05087081685233241,
   "file": "voxcheck_model_0_mel.pt,voxcheck_model_1_wavlm.pt,voxcheck_model_2_xlsr.pt,voxcheck_model_3_wavlml.pt,voxcheck_model_4_lin.pt",
   "weights": [
-    0.1,
+    0.2,
     0.1,
     0.3,
     0.3,
-    0.2
+    0.1
   ],
   "agg": "mean",
   "folds": 5,
-  "trained_on_windows": 112962,
-  "n_files": 19128,
-  "trained_at": "2026-12-05 04:49"
+  "trained_on_windows": 113214,
+  "n_files": 19170,
+  "trained_at": "2026-12-06 16:13"
 }

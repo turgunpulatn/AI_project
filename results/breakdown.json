@@ -4,111 +4,117 @@
    "key": "human",
    "name": "Real human",
    "n": 29269,
-   "acc": 0.9660733198947692
+   "acc": 0.9679524411493389
   },
   {
    "key": "edge",
    "name": "Neural TTS (Microsoft)",
    "n": 9675,
-   "acc": 0.9805684754521964
+   "acc": 0.9828423772609819
   },
   {
    "key": "feedback",
    "name": "User-reported mistakes",
    "n": 147,
-   "acc": 0.4013605442176871
+   "acc": 0.3877551020408163
   },
   {
    "key": "gtts",
    "name": "Neural TTS (Google)",
    "n": 1500,
-   "acc": 0.882
+   "acc": 0.8753333333333333
   },
   {
    "key": "other",
    "name": "Other AI",
    "n": 34,
-   "acc": 0.6764705882352942
+   "acc": 0.7352941176470589
   },
   {
    "key": "piper",
    "name": "Neural TTS (Piper / VITS)",
    "n": 3780,
-   "acc": 0.9349206349206349
+   "acc": 0.921957671957672
   },
   {
    "key": "replay",
    "name": "AI played through a real speaker",
    "n": 126,
-   "acc": 0.4126984126984127
+   "acc": 0.3968253968253968
   },
   {
    "key": "sapi",
    "name": "Classic TTS (Windows SAPI)",
    "n": 180,
-   "acc": 0.9111111111111111
+   "acc": 0.95
   },
   {
    "key": "vcclassic",
    "name": "Voice changer: speed+pitch",
    "n": 1675,
-   "acc": 0.8191044776119403
+   "acc": 0.8161194029850747
   },
   {
    "key": "vcgender",
    "name": "Voice changer: formant / gender",
    "n": 2579,
-   "acc": 0.9294300116324157
+   "acc": 0.9232260566110896
   },
   {
    "key": "vcpitch",
    "name": "Voice changer: pitch shift",
    "n": 3118,
-   "acc": 0.9794740218088518
+   "acc": 0.9778704297626684
   },
   {
    "key": "vcrobot",
    "name": "Voice changer: robot",
    "n": 1089,
-   "acc": 0.977961432506887
+   "acc": 0.9871441689623508
   },
   {
    "key": "vocoder",
    "name": "Vocoder resynthesis",
    "n": 2173,
-   "acc": 0.936953520478601
+   "acc": 0.9461573861021629
+  },
+  {
+   "key": "voicelab",
+   "name": "Neural TTS (online voice site, en / ru)",
+   "n": 126,
+   "acc": 0.8253968253968254
   },
   {
    "key": "xtts",
    "name": "Voice cloning (XTTS-v2)",
    "n": 2619,
-   "acc": 0.8820160366552119
+   "acc": 0.8900343642611683
   }
  ],
  "lang": [
   {
    "key": "en",
-   "n": 23025,
-   "human_acc": 0.9536973047684866,
-   "ai_acc": 0.9496025853786357
+   "n": 23112,
+   "human_acc": 0.9544747753973739,
+   "ai_acc": 0.9465152565880721
   },
   {
    "key": "ru",
-   "n": 18256,
-   "human_acc": 0.9856760218935601,
-   "ai_acc": 0.9138483814251732
+   "n": 18295,
+   "human_acc": 0.9878886689181321,
+   "ai_acc": 0.9141944787803873
   },
   {
    "key": "team",
    "n": 830,
-   "human_acc": 0.4588477366255144,
-   "ai_acc": 0.6744186046511628
+   "human_acc": 0.4876543209876543,
+   "ai_acc": 0.6627906976744186
   },
   {
    "key": "uz",
    "n": 15853,
-   "human_acc": 0.9917633410672854,
-   "ai_acc": 0.9589381999170469
+   "human_acc": 0.9932714617169374,
+   "ai_acc": 0.9610120282040647
   }
  ]
 }
