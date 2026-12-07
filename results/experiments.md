@@ -4,36 +4,39 @@
 
 | # | Approach | What changed | Accuracy | F1 (AI) | ROC-AUC | EER | **EER uz/en/ru** | EER real mic | Params | ms / 2 s window | Selected |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| E1 | Baseline (majority class) | - | 0.510 | 0.000 | 0.500 | 0.500 ± 0.000 | 0.500 | 0.500 | - | 0.02 |  |
-| E2 | Logistic regression | 99 hand-crafted acoustic features | 0.639 | 0.699 | 0.706 | 0.368 ± 0.023 | 0.361 | 0.609 | - | 0.17 |  |
-| E3 | Random forest (old demo) | same features, 300 trees | 0.640 | 0.725 | 0.746 | 0.346 ± 0.012 | 0.340 | 0.606 | - | 29.18 |  |
-| E4 | SVM (RBF) | same features | 0.640 | 0.703 | 0.721 | 0.353 ± 0.010 | 0.347 | 0.598 | - | 0.41 |  |
-| E5 | Random forest + augmentation | + replay/codec/noise augmented copies | 0.757 | 0.750 | 0.851 | 0.243 ± 0.011 | 0.236 | 0.478 | - | 61.73 |  |
-| E6 | VoxCNN (own) - no augmentation | log-mel, 4 conv blocks | 0.688 | 0.728 | 0.781 | 0.308 ± 0.003 | 0.303 | 0.396 | 313k | 5.74 |  |
-| E7 | VoxCNN (own) - small + augmentation | 4x fewer channels, + aug + SpecAugment | 0.856 | 0.848 | 0.932 | 0.147 ± 0.007 | 0.139 | 0.402 | 83k | 1.03 |  |
-| E8 | VoxCNN (own) + augmentation | + replay/codec/noise aug + SpecAugment | 0.885 | 0.879 | 0.951 | 0.119 ± 0.004 | 0.110 | 0.370 | 313k | 5.67 |  |
-| E10 | VoxCNN-wide (own) + augmentation | 2x channels (more capacity) | 0.905 | 0.900 | 0.963 | 0.100 ± 0.006 | 0.091 | 0.407 | 1215k | 5.05 |  |
-| E11 | WavLM-Base+ (pretrained, frozen) + own MLP | self-supervised speech features (reused) + our classifier | 0.911 | 0.907 | 0.966 | 0.095 ± 0.011 | 0.086 | 0.370 | 94M frozen + 1196k | 25.0 |  |
-| E15 | XLS-R 300M (pretrained, frozen, 128 languages) + own MLP | multilingual encoder: its pretraining includes Uzbek and Russian | 0.943 | 0.940 | 0.983 | 0.061 ± 0.010 | 0.050 | 0.371 | 300M frozen + 2114k | 70.0 |  |
-| E16 | WavLM-Large (pretrained, frozen) + own MLP | 3x bigger WavLM | 0.942 | 0.939 | 0.982 | 0.062 ± 0.010 | 0.052 | 0.357 | 316M frozen + 2114k | 70.0 |  |
-| E13 | VoxCNN-wide (own) on linear-frequency spectrogram + aug | linear bands keep high-frequency TTS/vocoder artefacts (LFCC front-end) | 0.890 | 0.884 | 0.956 | 0.114 ± 0.010 | 0.105 | 0.388 | 1215k | 0.93 |  |
-| E9 | Ensemble E5 + E10 | average of best classical + best CNN | 0.899 | 0.894 | 0.961 | 0.100 ± 0.007 | 0.090 | 0.404 | - + 1215k | 66.78 |  |
-| E12 | Ensemble E10 + E11 | average of our CNN + WavLM classifier | 0.929 | 0.925 | 0.979 | 0.071 ± 0.008 | 0.061 | 0.407 | 1215k + 94M frozen + 1196k | 30.05 |  |
-| E14 | Ensemble E10 + E13 + E11 | average of mel CNN + linear-spectrogram CNN + WavLM classifier | 0.926 | 0.922 | 0.980 | 0.071 ± 0.007 | 0.061 | 0.355 | 1215k + 1215k + 94M frozen + 1196k | 30.98 |  |
-| E17 | Ensemble E10 + E15 | average of our CNN + XLS-R 300M classifier | 0.943 | 0.940 | 0.984 | 0.058 ± 0.006 | 0.048 | 0.384 | 1215k + 300M frozen + 2114k | 75.05 |  |
-| E18 | Ensemble E10 + E16 | average of our CNN + WavLM-Large classifier | 0.942 | 0.940 | 0.984 | 0.060 ± 0.008 | 0.050 | 0.370 | 1215k + 316M frozen + 2114k | 75.05 |  |
-| E19 | Ensemble E10 + E11 + E15 + E16 | average of our CNN + every frozen-encoder classifier | 0.948 | 0.946 | 0.987 | 0.051 ± 0.009 | 0.039 | 0.359 | 1215k + 94M frozen + 1196k + 300M frozen + 2114k + 316M frozen + 2114k | 170.05 | ✔ |
-| E20 | Weighted ensemble 0.2 E10 + 0.1 E11 + 0.3 E15 + 0.3 E16 + 0.1 E13 | weights chosen on the other folds (nested grid search) | 0.949 | 0.947 | 0.988 | 0.051 ± 0.009 | 0.039 | 0.370 | 1215k + 94M frozen + 1196k + 300M frozen + 2114k + 316M frozen + 2114k + 1215k | 170.98 |  |
+| E1 | Baseline (majority class) | - | 0.511 | 0.000 | 0.500 | 0.500 ± 0.000 | 0.500 | 0.521 | - | 0.02 |  |
+| E2 | Logistic regression | 99 hand-crafted acoustic features | 0.637 | 0.699 | 0.701 | 0.374 ± 0.021 | 0.366 | 0.601 | - | 0.48 |  |
+| E3 | Random forest (old demo) | same features, 300 trees | 0.638 | 0.724 | 0.744 | 0.349 ± 0.017 | 0.344 | 0.583 | - | 79.63 |  |
+| E4 | SVM (RBF) | same features | 0.639 | 0.702 | 0.724 | 0.352 ± 0.010 | 0.347 | 0.540 | - | 1.34 |  |
+| E5 | Random forest + augmentation | + replay/codec/noise augmented copies | 0.754 | 0.746 | 0.849 | 0.245 ± 0.014 | 0.238 | 0.486 | - | 84.37 |  |
+| E6 | VoxCNN (own) - no augmentation | log-mel, 4 conv blocks | 0.684 | 0.727 | 0.777 | 0.313 ± 0.010 | 0.308 | 0.434 | 313k | 7.0 |  |
+| E7 | VoxCNN (own) - small + augmentation | 4x fewer channels, + aug + SpecAugment | 0.855 | 0.849 | 0.931 | 0.145 ± 0.010 | 0.137 | 0.415 | 83k | 2.53 |  |
+| E8 | VoxCNN (own) + augmentation | + replay/codec/noise aug + SpecAugment | 0.879 | 0.872 | 0.947 | 0.124 ± 0.005 | 0.115 | 0.407 | 313k | 2.39 |  |
+| E10 | VoxCNN-wide (own) + augmentation | 2x channels (more capacity) | 0.901 | 0.896 | 0.962 | 0.102 ± 0.009 | 0.094 | 0.363 | 1215k | 2.72 |  |
+| E11 | WavLM-Base+ (pretrained, frozen) + own MLP | self-supervised speech features (reused) + our classifier | 0.909 | 0.904 | 0.964 | 0.097 ± 0.013 | 0.088 | 0.365 | 94M frozen + 1196k | 25.0 |  |
+| E15 | XLS-R 300M (pretrained, frozen, 128 languages) + own MLP | multilingual encoder: its pretraining includes Uzbek and Russian | 0.938 | 0.936 | 0.981 | 0.065 ± 0.012 | 0.053 | 0.341 | 300M frozen + 2114k | 70.0 |  |
+| E16 | WavLM-Large (pretrained, frozen) + own MLP | 3x bigger WavLM | 0.937 | 0.934 | 0.980 | 0.066 ± 0.013 | 0.056 | 0.397 | 316M frozen + 2114k | 70.0 |  |
+| E13 | VoxCNN-wide (own) on linear-frequency spectrogram + aug | linear bands keep high-frequency TTS/vocoder artefacts (LFCC front-end) | 0.889 | 0.884 | 0.956 | 0.115 ± 0.008 | 0.106 | 0.332 | 1215k | 0.87 |  |
+| E21 | XLS-R 300M fine-tuned (LoRA, first 16 layers) + own head | the encoder itself adapts to our task (small LoRA updates), trained on raw audio | 0.908 | 0.908 | 0.971 | 0.091 ± 0.009 | 0.081 | 0.377 | 300M (16 of 24 layers used) + 2.9M trained | 18.76 |  |
+| E9 | Ensemble E5 + E10 | average of best classical + best CNN | 0.896 | 0.890 | 0.959 | 0.103 ± 0.007 | 0.094 | 0.407 | - + 1215k | 87.09 |  |
+| E12 | Ensemble E10 + E11 | average of our CNN + WavLM classifier | 0.926 | 0.922 | 0.977 | 0.074 ± 0.010 | 0.063 | 0.377 | 1215k + 94M frozen + 1196k | 27.72 |  |
+| E14 | Ensemble E10 + E13 + E11 | average of mel CNN + linear-spectrogram CNN + WavLM classifier | 0.925 | 0.921 | 0.978 | 0.073 ± 0.007 | 0.062 | 0.336 | 1215k + 1215k + 94M frozen + 1196k | 28.59 |  |
+| E17 | Ensemble E10 + E15 | average of our CNN + XLS-R 300M classifier | 0.939 | 0.936 | 0.983 | 0.062 ± 0.008 | 0.051 | 0.365 | 1215k + 300M frozen + 2114k | 72.72 |  |
+| E18 | Ensemble E10 + E16 | average of our CNN + WavLM-Large classifier | 0.938 | 0.935 | 0.982 | 0.063 ± 0.010 | 0.052 | 0.375 | 1215k + 316M frozen + 2114k | 72.72 |  |
+| E19 | Ensemble E10 + E11 + E15 + E16 | average of our CNN + every frozen-encoder classifier | 0.944 | 0.941 | 0.986 | 0.054 ± 0.009 | 0.042 | 0.387 | 1215k + 94M frozen + 1196k + 300M frozen + 2114k + 316M frozen + 2114k | 167.72 |  |
+| E22 | Ensemble E10 + E21 | average of our CNN + fine-tuned XLS-R | 0.925 | 0.922 | 0.978 | 0.074 ± 0.006 | 0.064 | 0.355 | 1215k + 300M (16 of 24 layers used) + 2.9M trained | 21.48 |  |
+| E23 | Ensemble E10 + E11 + E15 + E16 + E21 | E19 + fine-tuned XLS-R | 0.945 | 0.943 | 0.987 | 0.053 ± 0.008 | 0.041 | 0.363 | 1215k + 94M frozen + 1196k + 300M frozen + 2114k + 316M frozen + 2114k + 300M (16 of 24 layers used) + 2.9M trained | 186.48 |  |
+| E20 | Weighted ensemble 0.2 E10 + 0.3 E15 + 0.3 E16 + 0.1 E13 + 0.1 E21 | weights chosen on the other folds (nested grid search) | 0.946 | 0.944 | 0.987 | 0.053 ± 0.009 | 0.040 | 0.355 | 1215k + 300M frozen + 2114k + 316M frozen + 2114k + 1215k + 300M (16 of 24 layers used) + 2.9M trained | 162.35 | ✔ |
 
-**Selected: E19 – Ensemble E10 + E11 + E15 + E16** — lowest EER on uz/en/ru = 0.039 (AUC 0.987).
+**Selected: E20 – Weighted ensemble 0.2 E10 + 0.3 E15 + 0.3 E16 + 0.1 E13 + 0.1 E21** — lowest EER on uz/en/ru = 0.040 (AUC 0.987).
 Rule: lowest EER on uz/en/ru; a model within 0.005 of the best that is at least 20% faster is preferred.
 
 Confusion matrix of the selected model (out-of-fold, rows = true, cols = predicted):
 
 | | pred Human | pred AI |
 |---|---|---|
-| true Human | 29229 | 1013 |
-| true AI | 2066 | 26979 |
+| true Human | 29312 | 1063 |
+| true AI | 2122 | 26951 |
 
 ![ROC](roc_best.png)
 
@@ -41,27 +44,27 @@ Confusion matrix of the selected model (out-of-fold, rows = true, cols = predict
 
 | Type | Recordings | Correct |
 |---|---|---|
-| Real human | 30242 | 96.7% |
-| Neural TTS (Microsoft) | 9675 | 98.5% |
-| User-reported mistakes | 371 | 17.5% |
-| Neural TTS (Google) | 1500 | 90.9% |
-| Other AI | 34 | 11.8% |
-| Neural TTS (Piper / VITS) | 3780 | 91.9% |
-| AI played through a real speaker | 126 | 31.0% |
-| Classic TTS (Windows SAPI) | 180 | 94.4% |
-| Voice changer: speed+pitch | 1675 | 80.9% |
-| Voice changer: formant / gender | 2579 | 91.9% |
-| Voice changer: pitch shift | 3118 | 97.7% |
-| Voice changer: robot | 1089 | 98.8% |
-| Vocoder resynthesis | 2173 | 93.6% |
-| Neural TTS (online voice site, en / ru) | 126 | 85.7% |
-| Voice cloning (XTTS-v2) | 2619 | 89.4% |
+| Real human | 30375 | 96.5% |
+| Neural TTS (Microsoft) | 9675 | 98.2% |
+| User-reported mistakes | 399 | 21.8% |
+| Neural TTS (Google) | 1500 | 87.9% |
+| Other AI | 34 | 8.8% |
+| Neural TTS (Piper / VITS) | 3780 | 91.1% |
+| AI played through a real speaker | 126 | 35.7% |
+| Classic TTS (Windows SAPI) | 180 | 93.3% |
+| Voice changer: speed+pitch | 1675 | 80.2% |
+| Voice changer: formant / gender | 2579 | 92.6% |
+| Voice changer: pitch shift | 3118 | 98.2% |
+| Voice changer: robot | 1089 | 98.2% |
+| Vocoder resynthesis | 2173 | 94.4% |
+| Neural TTS (online voice site, en / ru) | 126 | 90.5% |
+| Voice cloning (XTTS-v2) | 2619 | 90.2% |
 
 ## Selected model: accuracy per language
 
 | Language | Recordings | Human correct | AI caught |
 |---|---|---|---|
-| en | 23112 | 95.2% | 94.7% |
-| ru | 18295 | 98.6% | 91.6% |
-| team | 2027 | 81.4% | 37.5% |
-| uz | 15853 | 99.2% | 96.0% |
+| en | 23112 | 95.1% | 94.9% |
+| ru | 18295 | 98.5% | 90.9% |
+| team | 2188 | 81.2% | 39.1% |
+| uz | 15853 | 99.3% | 96.1% |

@@ -4,7 +4,7 @@ VoxCheck tells whether a voice recording is a **real person** or **fake**: text-
 changed with a voice-changer app. Phone scammers use all three ("mom, I lost my phone, send money", "this is your bank's
 security service..."). It works in **Uzbek, English and Russian**.
 
-**Own dataset (19,341 recordings) → cleaning + attack simulation → 20 compared experiments → our CNNs + frozen speech encoders → web app**
+**Own dataset (19,364 recordings) → cleaning + attack simulation → 23 compared experiments → our CNNs + frozen and fine-tuned speech encoders → web app**
 
 ## Run the demo
 
@@ -15,7 +15,7 @@ python app.py
 Open http://127.0.0.1:5000: record from the microphone, upload a file or try a sample.
 * The app only **loads** the trained models in `models/`; it never trains. On start it runs one sample through the whole
   pipeline and prints `Self-test: OK`.
-* GPU: ~0.2 s per 4 s clip; CPU only: ~2 s. The **first start downloads** the three pretrained encoders it uses (~3 GB) from Hugging Face once.
+* GPU: ~0.4 s per 5 s clip; CPU only: a few seconds. The **first start downloads** the two pretrained encoders it uses (~2.5 GB) from Hugging Face once.
 * **ffmpeg** is not in the repo: `winget install Gyan.FFmpeg`, or put `ffmpeg.exe` and `ffplay.exe` into `tools/ffmpeg/`.
   Without it, microphone recordings and wav / mp3 / ogg / flac still work.
 * If port 5000 is taken (e.g. an older VoxCheck window), the app says which process to stop; `python app.py --port 5050` uses another port.
@@ -33,7 +33,7 @@ The project is five steps. Each step is one file, and `run_pipeline.py` runs the
 | | `scripts/make_fakes.py` | voice-changer and vocoder fakes made from real recordings |
 | | `scripts/record_mic.py` | real laptop-microphone data: live speech, and audio played from a speaker |
 | 2. Features | `scripts/prepare_data.py` | clean → augment → 2 s windows → spectrograms, hand-crafted features, encoder features |
-| 3. Training | `train.py` | 20 experiments with grouped cross-validation, the selection rule, the final model |
+| 3. Training | `train.py` | 23 experiments with grouped cross-validation, the selection rule, the final model |
 | | `train_playback.py` | second model: is the voice played from a device? |
 | 4. Evaluation | `scripts/evaluate.py` | tests on voices, speakers and a TTS engine that are not in the dataset |
 | 5. Demo | `app.py`, `templates/index.html` | the web app |
@@ -45,8 +45,8 @@ All of them use one small library, `voxcheck/`, so training and the app process 
 | `audio.py` | decode any file → 16 kHz mono → remove silence → loudness −20 dBFS → 2 s windows (1 s step) → log-mel / linear spectrogram / 99 hand-crafted features |
 | `augment.py` | channel simulation (training only): played from a phone or laptop speaker, room echo, laptop microphone (hiss + automatic gain), phone line, codecs, noise |
 | `data.py` | what a file name says: group (speaker / voice / sentence), language, attack type |
-| `models.py` | **VoxCNN** (ours, from scratch), the small MLP we train on top of a frozen encoder, the three frozen encoders, saving / loading |
-| `training.py` | metrics (EER), one training loop for both networks, classical models |
+| `models.py` | **VoxCNN** (ours, from scratch), the small MLP we train on top of a frozen encoder, the three frozen encoders, **VoxXLSR** (XLS-R fine-tuned with LoRA), saving / loading |
+| `training.py` | metrics (EER), one training loop for all networks, classical models |
 | `detector.py` | the app's inference: every model scores every 2 s window, the scores are combined (weighted average) into one verdict + a timeline |
 
 **The decisions that matter most** (each one fixed a real problem we found):
@@ -63,46 +63,59 @@ All of them use one small library, `voxcheck/`, so training and the app process 
 
 **Metric:** EER (equal error rate) = the error rate at the threshold where "human called AI" and "AI called human" are equally
 frequent. It is the standard metric in voice anti-spoofing; lower is better. All numbers are per recording, out-of-fold,
-from 5-fold cross-validation over 19,341 recordings (9,786 human, 9,555 AI) and their augmented copies.
+from 5-fold cross-validation over 19,364 recordings (9,805 human, 9,559 AI) and their augmented copies.
 The full table with speed and size: `results/experiments.md`.
 
 | # | Approach | Accuracy | ROC-AUC | EER ↓ | EER real mic |
 |---|---|---|---|---|---|
-| E1 | Majority baseline | 0.510 | 0.500 | 0.500 | – |
-| E2 | Logistic regression (99 acoustic features) | 0.639 | 0.706 | 0.368 | 0.609 |
-| E3 | Random forest (our first prototype) | 0.640 | 0.746 | 0.346 | 0.606 |
-| E4 | SVM (RBF) | 0.640 | 0.721 | 0.353 | 0.598 |
-| E5 | Random forest + augmentation | 0.757 | 0.851 | 0.243 | 0.478 |
-| E6 | VoxCNN (own), no augmentation | 0.688 | 0.781 | 0.308 | 0.396 |
-| E7 | VoxCNN small + augmentation | 0.856 | 0.932 | 0.147 | 0.402 |
-| E8 | VoxCNN + augmentation | 0.885 | 0.951 | 0.119 | 0.370 |
-| E10 | VoxCNN-wide + augmentation (own, from scratch, log-mel) | 0.905 | 0.963 | 0.100 | 0.407 |
-| E11 | WavLM-Base+ features (pretrained, frozen) + own MLP | 0.911 | 0.966 | 0.095 | 0.370 |
-| E15 | **XLS-R 300M** features (pretrained on 128 languages incl. Uzbek + Russian, frozen) + own MLP | 0.943 | 0.983 | 0.061 | 0.371 |
-| E16 | **WavLM-Large** features (pretrained, frozen) + own MLP | 0.942 | 0.982 | 0.062 | 0.357 |
-| E13 | VoxCNN-wide on a **linear-frequency** spectrogram (LFCC-style front-end) | 0.890 | 0.956 | 0.114 | 0.388 |
-| E9 | Ensemble E5 + E10 | 0.899 | 0.961 | 0.100 | 0.404 |
-| E12 | Ensemble E10 + E11 | 0.929 | 0.979 | 0.071 | 0.407 |
-| E14 | Ensemble E10 + E13 + E11 | 0.926 | 0.980 | 0.071 | 0.355 |
-| E17 | Ensemble E10 + E15 | 0.943 | 0.984 | 0.058 | 0.384 |
-| E18 | Ensemble E10 + E16 | 0.942 | 0.984 | 0.060 | 0.370 |
-| **E19** | **Ensemble E10 + E11 + E15 + E16 (selected)** | **0.948** | **0.987** | **0.051** | **0.359** |
-| E20 | Weighted ensemble of E10, E11, E15, E16, E13 (weights learned per fold; previous model) | 0.949 | 0.988 | 0.051 | 0.370 |
+| E1 | Majority baseline | 0.511 | 0.500 | 0.500 | – |
+| E2 | Logistic regression (99 acoustic features) | 0.637 | 0.701 | 0.374 | 0.601 |
+| E3 | Random forest (our first prototype) | 0.638 | 0.744 | 0.349 | 0.583 |
+| E4 | SVM (RBF) | 0.639 | 0.724 | 0.352 | 0.540 |
+| E5 | Random forest + augmentation | 0.754 | 0.849 | 0.245 | 0.486 |
+| E6 | VoxCNN (own), no augmentation | 0.684 | 0.777 | 0.313 | 0.434 |
+| E7 | VoxCNN small + augmentation | 0.855 | 0.931 | 0.145 | 0.415 |
+| E8 | VoxCNN + augmentation | 0.879 | 0.947 | 0.124 | 0.407 |
+| E10 | VoxCNN-wide + augmentation (own, from scratch, log-mel) | 0.901 | 0.962 | 0.102 | 0.363 |
+| E11 | WavLM-Base+ features (pretrained, frozen) + own MLP | 0.909 | 0.964 | 0.097 | 0.365 |
+| E15 | **XLS-R 300M** features (pretrained on 128 languages incl. Uzbek + Russian, frozen) + own MLP | 0.938 | 0.981 | 0.065 | 0.341 |
+| E16 | **WavLM-Large** features (pretrained, frozen) + own MLP | 0.937 | 0.980 | 0.066 | 0.397 |
+| E13 | VoxCNN-wide on a **linear-frequency** spectrogram (LFCC-style front-end) | 0.889 | 0.956 | 0.115 | 0.332 |
+| E21 | XLS-R 300M **fine-tuned** by us (LoRA updates in its first 16 layers, on raw audio) + own head | 0.908 | 0.971 | 0.091 | 0.377 |
+| E9 | Ensemble E5 + E10 | 0.896 | 0.959 | 0.103 | 0.407 |
+| E12 | Ensemble E10 + E11 | 0.926 | 0.977 | 0.074 | 0.377 |
+| E14 | Ensemble E10 + E13 + E11 | 0.925 | 0.978 | 0.073 | 0.336 |
+| E17 | Ensemble E10 + E15 | 0.939 | 0.983 | 0.062 | 0.365 |
+| E18 | Ensemble E10 + E16 | 0.938 | 0.982 | 0.063 | 0.375 |
+| E19 | Ensemble E10 + E11 + E15 + E16 (previous model) | 0.944 | 0.986 | 0.054 | 0.387 |
+| E22 | Ensemble E10 + E21 | 0.925 | 0.978 | 0.074 | 0.355 |
+| E23 | Ensemble E10 + E11 + E15 + E16 + E21 | 0.945 | 0.987 | 0.053 | 0.363 |
+| **E20** | **Weighted ensemble 0.2 E10 + 0.3 E15 + 0.3 E16 + 0.1 E13 + 0.1 E21 (weights learned per fold; selected)** | **0.946** | **0.987** | **0.053** | **0.355** |
 
-*EER real mic* = the team's 126 real laptop-microphone recordings (live speech, AI played from a phone), out-of-fold.
+*EER real mic* = the 320 real microphone recordings of the team and classmates (live speech, voices played from a phone), out-of-fold.
 
-**Why E19.** The bigger frozen encoders gave the largest single gain of the project: alone, XLS-R (E15) and WavLM-Large (E16) beat
-our earlier best ensemble E12 (0.061 / 0.062 vs 0.071). Our CNN and the encoder classifiers make different mistakes, so combining
-them helps again: the plain average of four (E19) reaches **0.051** (**0.039** on uz / en / ru, 36% fewer errors than E12).
-E20 learns weights for five parts (the weights for each test fold are chosen on the other four folds only), but on this data
-it is not better (0.039 too, slightly higher before rounding), so the simpler E19 is selected. Since the classmates' real
-microphone recordings were added, all numbers are a bit higher than before: these recordings are the hardest part of the data.
-Our own trained parts (one CNN + three small MLPs) are 26 MB; the three reused encoders have 94M + 300M + 316M parameters.
+**Why E20.** The bigger frozen encoders gave the largest single gain of the project: alone, XLS-R (E15) and WavLM-Large (E16) beat
+our earlier best ensemble E12 (0.065 / 0.066 vs 0.074). Our CNNs and the encoder classifiers make different mistakes, so combining
+them helps again: the plain average of four (E19) reaches 0.054 (0.042 on uz / en / ru). E20 learns weights (the weights for each
+test fold are chosen on the other four folds only) and reaches **0.053** (**0.040** on uz / en / ru, better than E19 in 4 of 5 folds).
+It combines our two CNNs, the two big frozen encoders and the fine-tuned XLS-R (E21), and no longer needs WavLM-Base+. It is also
+better outside the dataset (below). Since the classmates' real microphone recordings were added, all numbers are a bit higher
+than before: these recordings are the hardest part of the data. Our own trained parts (two CNNs, two small MLPs, the LoRA updates
+and head of E21) are 38 MB; the reused encoders have 300M + 316M parameters (E21 reuses the same XLS-R download).
+
+**Fine-tuning XLS-R (E21).** The other encoder experiments compute XLS-R features once and train only a classifier on top.
+E21 adapts the encoder itself: every linear layer in its first 16 transformer layers gets a small trainable low-rank update
+(LoRA, Hu et al. 2021; the 300M original weights stay frozen), trained on the raw 2 s windows together with our head
+(2.9M trained numbers, an 11.6 MB file). 2 epochs, ~37 min per fold on an RTX 4060 (3.1 h for the 5 folds).
+Honest result: alone it is **worse** than the frozen XLS-R with our MLP (uz / en / ru EER 0.081 vs 0.053, worse in all 5 folds).
+Probably with ~2,800 AI voice groups, adapting 16 layers fits the training voices more than the fake artefacts, while frozen
+features from 4 layers generalise better. Its mistakes still differ a little from the others, so E20 gives it weight 0.1
+(without it E20 would have 0.0406 instead of 0.0399 on uz / en / ru: a small gain).
 
 **What mattered most** (same folds, EER):
-* Augmentation: our CNN 0.308 → 0.119 (E6 → E8).
-* A CNN on spectrograms instead of hand-crafted features: 0.243 → 0.100 (E5 → E10).
-* Frozen self-supervised encoders next to our CNN: 0.095 → 0.071 (E11 → E12), bigger ones 0.071 → 0.051 (E12 → E19).
+* Augmentation: our CNN 0.313 → 0.124 (E6 → E8).
+* A CNN on spectrograms instead of hand-crafted features: 0.245 → 0.102 (E5 → E10).
+* Frozen self-supervised encoders next to our CNN: 0.097 → 0.074 (E11 → E12), bigger ones 0.074 → 0.054 (E12 → E19).
 * Training our CNNs for 20 epochs instead of 12: E10 alone 0.096 → 0.090 on uz / en / ru (one-off study, same folds).
 * More TTS voice identities for ru / uz (see the data versions below).
 
@@ -112,23 +125,23 @@ a TTS engine we never trained on (**Meta MMS-TTS**) and **6 Piper voices** kept 
 kinds (new FLEURS clips, fresh Microsoft TTS phrases, voice-changer copies). Every clip is also scored as a copy played through a
 simulated speaker into a laptop mic.
 
-| E19 | clean | through speaker → mic |
+| E20 | clean | through speaker → mic |
 |---|---|---|
-| Unseen: new human speakers called human (40 per language) | **100%** | 96.7% |
-| Unseen: MMS-TTS caught (new engine, uz / ru / en) | **100%** | 76.7% |
-| Unseen: new Piper voices caught (ru 96.7%, en 100%) | **98.3%** | 79.3% |
-| Unseen: EER | **0.000** | 0.064 |
+| Unseen: new human speakers called human (40 per language) | **100%** | 100% |
+| Unseen: MMS-TTS caught (new engine, uz / ru / en) | **100%** | 80.0% |
+| Unseen: new Piper voices caught (ru / en) | **100%** | 79.3% |
+| Unseen: EER | **0.000** | 0.060 |
 | Holdout: accuracy (336 clips) | **100%** | 100% |
 
 On clean audio the model generalises to new people, voices and engines. Through a phone it is harder: the first E19 (before the
-bigger data) had EER 0.103 there, the previous model E20 0.071, the current E19 0.064, but about a fifth of new AI voices played
-through a phone are still missed.
+bigger data) had EER 0.103 there, later models 0.071 and 0.064, the current E20 0.060 (accuracy 88.8% vs 86.2% for the previous
+E19), but about a fifth of new AI voices played through a phone are still missed.
 
 **Real microphone.** On real laptop-mic recordings every voice model is much weaker (EER 0.35–0.53 in the table above). Most mistakes are
 live clips of one team member speaking far from the laptop: without bass they sound like a phone speaker. Earlier hand tests with
 AI played from a phone: `results/mic_channel.md`. So the app judges **microphone input differently** (next section).
 
-**Which rule for microphone input?** A one-off study (done with the previous E20, 4 members) on the 89 real mic recordings that have out-of-fold scores from both models
+**Which rule for microphone input?** A one-off study (done with an earlier E20, 4 members) on the 89 real mic recordings that have out-of-fold scores from both models
 (65 live voices, 24 AI voices played from a phone; same 5-fold CV as above). Every threshold was fitted on 4/5 of the recordings and
 tested on the other 1/5, repeated 50 times:
 
@@ -189,21 +202,21 @@ were removed (the code is in the git history, commit `2a7582e`). Our explanation
 played from a phone, which blurs the cue the model uses for replays.
 
 **Checks and tried variants (final audit).** No recording is in two groups or has two labels. A codec test: human clips stay
-100% correct after MP3 / Opus / AAC compression, so the model does not use "compressed = AI". Out-of-fold errors of the previous E20 were
+100% correct after MP3 / Opus / AAC compression, so the model does not use "compressed = AI". Out-of-fold errors of an earlier E20 were
 0.6–0.8% on clean originals; most remaining errors are degraded copies of a few engines (voice-changer, gTTS, XTTS). Tried and
 not adopted because the gain was within seed noise (~0.002 EER): longer MLP training, one MLP on both encoders' features,
 averaging two CNN seeds, and for the playback detector a second seed or adding a linear-spectrogram CNN.
 
 ### Playback detector ("is the voice coming from a speaker?")
-A second model (`train_playback.py`, `results/playback.md`), trained on 59 real replays recorded with this laptop's microphone
-(22 of them AI voices played from a phone into the app), 62 live recordings and 2,500 simulated replays. It decides **microphone
+A second model (`train_playback.py`, `results/playback.md`), trained on 87 real replays recorded with a microphone
+(50 of them AI voices played from a phone into the app), 79 live recordings and 2,500 simulated replays. It decides **microphone
 input** in the app (see above): "played from a device" when its score is at least the threshold calibrated on the real recordings
-(now 0.20; the page shows it rescaled so the threshold is 50%). Per real recording, nested (threshold fitted on 4/5, tested on 1/5):
+(now 0.24; the page shows it rescaled so the threshold is 50%). Per real recording, nested (threshold fitted on 4/5, tested on 1/5):
 
 | Model | Accuracy | Live voice accepted | Played from a device caught |
 |---|---|---|---|
-| **P1 our VoxCNN on log-mel (selected)** | **84.1%** | 83.1% | 85.1% |
-| P2 WavLM-Base+ features + our MLP | 77.7% | 84.3% | 71.2% |
+| **P1 our VoxCNN on log-mel (selected)** | **86.9%** | 86.8% | 87.0% |
+| P2 WavLM-Base+ features + our MLP | 81.1% | 84.6% | 77.6% |
 
 These numbers count every replay as "caught", also replays of human voices (which the app should flag too: not spoken live).
 The study above counts only AI vs live human, so its numbers differ. `train_playback.py` recalibrates the threshold on every run,
@@ -270,8 +283,9 @@ cross-validation can keep each person's clips together. Then retrain with `pytho
 ## Reused (disclosed)
 
 * **Data:** FLEURS (Conneau et al., 2022, CC-BY-4.0), LibriSpeech (Panayotov et al., 2015, CC-BY-4.0).
-* **Pretrained encoders, frozen** (never trained by us; only the small classifiers on top are ours): WavLM-Base+ and WavLM-Large
-  (Microsoft, MIT licence), XLS-R 300M (Meta, Apache-2.0). VoxCNN is trained from random initialisation on our data.
+* **Pretrained encoders** (their own weights are never changed by us): WavLM-Base+ and WavLM-Large (Microsoft, MIT licence),
+  XLS-R 300M (Meta, Apache-2.0). Frozen, with our small classifiers on top (E11, E15, E16); in E21 our LoRA updates and head are
+  trained on top of the frozen XLS-R weights. VoxCNN is trained from random initialisation on our data.
   No pretrained deepfake detector is used.
 * **Tools used only to *make* fakes:** Microsoft Edge TTS (edge-tts), Google TTS (gTTS), Piper voices (rhasspy/piper-voices),
   Coqui XTTS-v2 (CPML licence, non-commercial), Windows SAPI, ffmpeg rubberband; Meta MMS-TTS only in the test set.
@@ -280,15 +294,15 @@ cross-validation can keep each person's clips together. Then retrain with `pytho
 ## Limitations and next steps
 
 * **Real microphones are the weak spot.** The voice model does not work on live mic audio, so mic input is judged by the
-  playback detector (about 82% per recording). It learned "live voice" mostly from one person, one laptop and one room
-  (62 recordings), so other people, rooms and phones will do worse. The fix is data: live and phone → mic recordings from many
+  playback detector (about 87% per recording). It learned "live voice" from few people, laptops and rooms
+  (79 recordings), so other people, rooms and phones will do worse. The fix is data: live and phone → mic recordings from many
   people, phones, distances and rooms; `train_playback.py` then recalibrates the threshold by itself.
 * A voice sent straight into a **virtual microphone** (software, no loudspeaker) is not "played from a device", so the mic rule
   cannot catch it; upload such audio as a file instead, where the voice model decides.
 * Unseen fake generators (e.g. ElevenLabs, new cloning models) may be harder; every new engine in `dataset/ai` helps.
   Speed + pitch voice changers are the weakest attack type (82% caught).
-* We did not fine-tune the encoders end-to-end: the errors come from missing data, not model capacity; a fine-tuned copy
-  (0.4–1.2 GB) is over GitHub's file limit; and on an 8 GB laptop GPU it could not get the same 5-fold evaluation as the other experiments.
+* Fine-tuning the encoder (E21, LoRA) did not beat the frozen encoder on our data. More epochs or other learning rates might,
+  but each try costs ~3 h of GPU time; more real data (many voices, phones, rooms) is the surer lever.
 * FLEURS has no speaker ids, so human FLEURS clips are grouped by sentence and one speaker can appear in two folds (slightly
   optimistic for the human class). LibriSpeech is split by speaker.
 * Voice-changer and vocoder fakes are labelled AI: right for anti-fraud (the voice is not the caller's real voice), but they are

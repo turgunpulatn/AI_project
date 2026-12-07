@@ -7,7 +7,7 @@ import torch.nn as nn
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, roc_curve
 
-from .models import VoxCNN, VoxMLP, spec_augment
+from .models import VoxCNN, VoxMLP, VoxXLSR, spec_augment
 
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 AMP = DEV == "cuda"                      # mixed precision on the GPU
@@ -54,9 +54,21 @@ def to_tensor(arr):
     return t.to(DEV) if DEV == "cuda" and t.numel() * 2 < torch.cuda.mem_get_info()[0] * 0.6 else t
 
 
+class WavStore:
+    """The raw 2 s windows (wav.npy, ~7 GB) stay on disk; X[rows] reads just those rows.
+    (Random reads of 64 KB rows are fast enough: the fine-tuned encoder needs only ~80 windows per second.)"""
+
+    def __init__(self, path):
+        self.a, self.device = np.load(path, mmap_mode="r"), torch.device("cpu")
+
+    def __getitem__(self, rows):
+        return torch.from_numpy(self.a[np.asarray(rows.cpu() if torch.is_tensor(rows) else rows)].astype(np.float32))
+
+
 class FeatureStore:
     """Big feature arrays (spectrograms, encoder features) by name, loaded from dataset/processed/<name>.npy.
-    Only one is kept in (GPU) memory at a time: two together do not fit on an 8 GB card."""
+    Only one is kept in (GPU) memory at a time: two together do not fit on an 8 GB card.
+    "wav" (raw audio windows for the fine-tuned encoder) is read from disk instead."""
 
     def __init__(self, folder):
         self.folder, self.name, self.t = folder, None, None
@@ -69,6 +81,9 @@ class FeatureStore:
             self.t = None
             if DEV == "cuda":
                 torch.cuda.empty_cache()
+            if name == "wav":                            # GPU memory is now free for fine-tuning
+                self.t, self.name = WavStore(os.path.join(self.folder, "wav.npy")), name
+                return self.t
             self.t, self.name = to_tensor(np.load(os.path.join(self.folder, f"{name}.npy"), mmap_mode="r")), name
             print(f"  {name} features {tuple(self.t.shape)} on {self.t.device}", flush=True)
         return self.t
@@ -103,12 +118,12 @@ def fit(model, X, y, rows, epochs, lr, weight_decay, batch, prep, amp):
 
 @torch.no_grad()
 def predict(model, X, rows):
-    is_cnn = isinstance(model, VoxCNN)
-    batch, out = (1024 if is_cnn else 4096), []
+    is_cnn, is_ft = isinstance(model, VoxCNN), isinstance(model, VoxXLSR)
+    batch, out = (1024 if is_cnn else 64 if is_ft else 4096), []
     rows = np.asarray(rows)
     for i in range(0, len(rows), batch):
         xb = X[torch.as_tensor(rows[i:i + batch], device=X.device)].to(DEV).float()
-        with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=AMP and is_cnn):
+        with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=AMP and not isinstance(model, VoxMLP)):
             out.append(torch.sigmoid(model(xb.unsqueeze(1) if is_cnn else xb).float()).cpu().numpy())
     return np.concatenate(out) if out else np.array([])
 
@@ -133,6 +148,15 @@ def train_mlp(E, y, rows, epochs, seed=0):
     model.sd.copy_(sub.std(0).clamp_min(1e-3).to(DEV))
     return fit(model, E, y, rows, epochs, lr=1e-3, weight_decay=1e-2, batch=256,
                prep=lambda xb: xb + 0.05 * torch.randn_like(xb) * model.sd, amp=False)
+
+
+def train_xlsr(W, y, rows, epochs, layers=16, seed=0):
+    """Fine-tune XLS-R with LoRA on raw windows W (WavStore). Only the LoRA updates and the head learn
+    (~3M numbers); the encoder's own time masking (SpecAugment on its features) and layer drop stay on as in
+    its pretraining. ~80 windows / s on an RTX 4060: one epoch over 90k windows ~ 20 min."""
+    torch.manual_seed(seed)
+    model = VoxXLSR(layers).to(DEV)
+    return fit(model, W, y, rows, epochs, lr=3e-4, weight_decay=1e-2, batch=16, prep=lambda xb: xb, amp=AMP)
 
 
 # ------------------------------------------------------------------ classical models (99 hand-crafted features)

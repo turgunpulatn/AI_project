@@ -2,10 +2,11 @@
 
     decode -> remove silence -> loudness -> K augmented copies (voxcheck/augment.py) -> 2 s windows
     -> per window:  log-mel and linear spectrograms (our CNN), 99 hand-crafted features (classical models),
-                    features of the 3 frozen encoders (WavLM-Base+, XLS-R 300M, WavLM-Large)
+                    features of the 3 frozen encoders (WavLM-Base+, XLS-R 300M, WavLM-Large),
+                    the raw window itself (the fine-tuned XLS-R learns from the audio)
 
 Outputs (one row per window, same order everywhere):
-    mel.npy, lin.npy, wavlm.npy, xlsr.npy, wavlml.npy   float16, written to disk as they are made (never all in RAM)
+    mel.npy, lin.npy, wavlm.npy, xlsr.npy, wavlml.npy, wav.npy   float16, written to disk as they are made (never all in RAM)
     dataset.npz    label, group, language, attack type, file id, augmentation id, hand-crafted features
     manifest.csv   one line per file;  results/data_report.md  counts per class / language / attack
 
@@ -121,6 +122,7 @@ def main():
     os.makedirs(PROC, exist_ok=True)
     spec_shape = A.logmel(np.zeros(int(A.WIN_S * A.SR), np.float32)).shape
     writers = {n: RawWriter(n, spec_shape) for n in ("mel", "lin")}
+    writers["wav"] = RawWriter("wav", (int(A.WIN_S * A.SR),))
     for e in a.encoders:
         load_encoder(e)
         writers[e] = RawWriter(e, (ENCODERS[e][2] * 2 * len(ENCODERS[e][1]),))
@@ -145,6 +147,7 @@ def main():
                 if n:
                     writers["mel"].write(out["mel"])
                     writers["lin"].write(out["lin"])
+                    writers["wav"].write(out["wav"])
                     wav_buf.extend(out["wav"])
                     flush_encoders()
                     hc += out["hc"]; augs += out["aug"]; files += [file_id] * n

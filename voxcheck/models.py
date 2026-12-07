@@ -2,6 +2,7 @@
 
   VoxCNN   our own convolutional network on a spectrogram, written and trained from scratch
   VoxMLP   our small classifier on top of a frozen pretrained speech encoder
+  VoxXLSR  XLS-R fine-tuned on our task with LoRA (small trainable updates inside the encoder) + our head
   ENCODERS the reused, pretrained, FROZEN speech encoders (never trained by us):
              wavlm   microsoft/wavlm-base-plus      MIT,        94M params, English pretraining
              xlsr    facebook/wav2vec2-xls-r-300m   Apache-2.0, 300M params, 128 languages incl. Uzbek and Russian
@@ -119,20 +120,88 @@ def embed(windows, name, batch=48):
     return np.concatenate(out) if out else np.zeros((0, encoder_dim(name)), np.float16)
 
 
+# ------------------------------------------------------------------ fine-tuned encoder (LoRA)
+class LoRALinear(nn.Module):
+    """A frozen Linear layer W plus a small trainable low-rank update B·A (LoRA, Hu et al. 2021):
+    y = W x + (alpha / r) · B A x.  B starts at zero, so training starts from the unchanged encoder.
+    Only A and B are trained and saved: ~16k numbers per layer instead of ~1M."""
+
+    def __init__(self, base, r=8, alpha=16):
+        super().__init__()
+        self.base, self.scale = base, alpha / r
+        self.A = nn.Parameter(torch.randn(r, base.in_features) / base.in_features ** 0.5)
+        self.B = nn.Parameter(torch.zeros(base.out_features, r))
+
+    def forward(self, x):
+        return self.base(x) + (x @ self.A.t().to(x.dtype)) @ self.B.t().to(x.dtype) * self.scale
+
+
+class VoxXLSR(nn.Module):
+    """XLS-R 300M FINE-TUNED on our task: raw 2 s window (batch, 32000) -> one logit.
+
+    Unlike VoxMLP (encoder frozen, features computed once), the encoder itself adapts to AI-voice detection:
+      - only the first `layers` of the 24 transformer layers are kept (lower/middle layers carry the acoustic
+        artefacts; half the layers = half the time),
+      - every linear layer inside them gets a LoRA update (the 300M original weights stay frozen),
+      - the convolutional front-end stays frozen,
+      - head: learned weighted sum of the layer outputs -> mean + std over time -> small MLP.
+    Saved file = LoRA updates + head only (~10 MB); the original encoder is downloaded as for the frozen models."""
+
+    def __init__(self, layers=12, r=8):
+        super().__init__()
+        from transformers import Wav2Vec2Model
+        enc = Wav2Vec2Model.from_pretrained(ENCODERS["xlsr"][0])
+        enc.encoder.layers = enc.encoder.layers[:layers]
+        enc.encoder.layer_norm = nn.Identity()        # (belonged to layer 24) keep the real layer outputs
+        enc.requires_grad_(False)
+        for layer in enc.encoder.layers:
+            for parent in (layer.attention, layer.feed_forward):
+                for name, child in list(parent.named_children()):
+                    if isinstance(child, nn.Linear):
+                        setattr(parent, name, LoRALinear(child, r))
+        self.enc, self.layers, self.r = enc, layers, r
+        hidden = enc.config.hidden_size
+        self.layer_w = nn.Parameter(torch.zeros(layers + 1))
+        self.norm = nn.LayerNorm(hidden)
+        self.head = nn.Sequential(nn.Linear(2 * hidden, 256), nn.GELU(), nn.Dropout(0.3), nn.Linear(256, 1))
+
+    def forward(self, x):
+        p = self.layer_w
+        x = x.to(p.device, torch.float32)
+        x = (x - x.mean(1, keepdim=True)) / (x.std(1, keepdim=True) + 1e-5)    # as for the frozen encoders
+        hs = torch.stack(self.enc(x.to(next(self.enc.parameters()).dtype), output_hidden_states=True).hidden_states)
+        h = self.norm((torch.softmax(p, 0).view(-1, 1, 1, 1).to(hs.dtype) * hs).sum(0))
+        return self.head(torch.cat([h.mean(1), h.std(1)], 1)).squeeze(1)
+
+    def trained_state(self):
+        """Only what we trained: LoRA matrices, layer weights, head."""
+        return {k: v for k, v in self.state_dict().items() if not k.startswith("enc.") or k.endswith((".A", ".B"))}
+
+
 # ------------------------------------------------------------------ saved models
 def save_checkpoint(path, model, feat, **extra):
-    """feat = the input the model needs: "mel" / "lin" (spectrogram) or an encoder name."""
-    if isinstance(model, VoxCNN):
-        extra["channels"] = [b.net[0].out_channels for b in model.features]
+    """feat = the input the model needs: "mel" / "lin" (spectrogram), an encoder name, or "wav" (raw audio)."""
+    if isinstance(model, VoxXLSR):
+        kind, state, extra = "xlsr_lora", model.trained_state(), {**extra, "layers": model.layers, "r": model.r}
+    elif isinstance(model, VoxCNN):
+        kind, state, extra = "cnn", model.state_dict(), {**extra, "channels": [b.net[0].out_channels for b in model.features]}
     else:
-        extra["dim"] = model.mu.numel()
-    torch.save({"kind": "mlp" if isinstance(model, VoxMLP) else "cnn", "feat": feat,
-                "state_dict": model.cpu().state_dict(), **extra}, path)
+        kind, state, extra = "mlp", model.state_dict(), {**extra, "dim": model.mu.numel()}
+    torch.save({"kind": kind, "feat": feat, "state_dict": {k: v.cpu() for k, v in state.items()}, **extra}, path)
 
 
 def load_checkpoint(path):
-    """-> (network in eval mode, feat)."""
+    """-> (network in eval mode, feat). The fine-tuned XLS-R goes to the GPU (half precision) when there is one."""
     ck = torch.load(path, map_location="cpu")
+    if ck.get("kind") == "xlsr_lora":
+        net = VoxXLSR(ck["layers"], ck["r"])
+        missing = set(net.trained_state()) - set(ck["state_dict"])
+        if missing:
+            raise ValueError(f"{path}: missing {sorted(missing)[:3]}")
+        net.load_state_dict(ck["state_dict"], strict=False)
+        if torch.cuda.is_available():
+            net = net.cuda().half()
+        return net.eval(), ck["feat"]
     if ck.get("kind") == "mlp":
         net, feat = VoxMLP(ck["dim"]), ck.get("feat", "wavlm")
     else:

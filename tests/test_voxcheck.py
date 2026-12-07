@@ -92,7 +92,19 @@ def test_saved_models_load():
     for f in os.listdir(models):
         if f.endswith(".pt") and "candidate" not in f:
             net, feat = load_checkpoint(os.path.join(models, f))
-            assert feat in SPECTROGRAMS or feat in ENCODERS, (f, feat)
+            assert feat in SPECTROGRAMS or feat in ENCODERS or feat == "wav", (f, feat)
+
+
+def test_lora_starts_as_the_original_layer():
+    """LoRA: B starts at zero, so a wrapped layer first gives exactly the frozen layer's output; only A and B learn."""
+    import torch
+    from voxcheck.models import LoRALinear
+    base = torch.nn.Linear(16, 8)
+    lora = LoRALinear(base, r=4).requires_grad_(True)
+    base.requires_grad_(False)
+    x = torch.randn(3, 16)
+    assert torch.allclose(lora(x), base(x))
+    assert {n for n, p in lora.named_parameters() if p.requires_grad} == {"A", "B"}
 
 
 def test_mic_threshold_rescaling():

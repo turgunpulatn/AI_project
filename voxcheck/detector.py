@@ -2,7 +2,8 @@
 
 models/model_meta.json says which model files form the selected model ("file", comma separated for an
 ensemble) and how to combine them ("weights", "agg"). Each file holds one network plus the input it needs
-(spectrogram or frozen-encoder features). models/playback.pt is the optional "played from a device" detector.
+(spectrogram, frozen-encoder features, or the raw audio for the fine-tuned XLS-R).
+models/playback.pt is the optional "played from a device" detector.
 
     uploaded file:     audio -> 2 s windows -> every member scores every window -> (weighted) average
                        -> one score per recording: mean of the windows ("agg": "mean") or of the most AI-like half ("top")
@@ -71,6 +72,8 @@ class Detector:
         if feat not in cache:
             if feat in A.SPECTROGRAMS:
                 cache[feat] = torch.from_numpy(np.stack([A.SPECTROGRAMS[feat](w) for w in wins])).unsqueeze(1)
+            elif feat == "wav":                           # fine-tuned XLS-R: the raw windows
+                cache[feat] = torch.from_numpy(np.stack(wins).astype(np.float32))
             elif feat in ENCODERS:
                 cache[feat] = torch.from_numpy(embed(wins, feat).astype(np.float32))
             else:
@@ -81,7 +84,7 @@ class Detector:
     def _run(model, x):
         if isinstance(model, torch.nn.Module):
             with torch.inference_mode():
-                return torch.sigmoid(model(x)).numpy()
+                return torch.cat([torch.sigmoid(model(x[i:i + 64]).float()).cpu() for i in range(0, len(x), 64)]).numpy()
         return model.predict_proba(x)[:, 1]
 
     def _scores(self, wins, cache):

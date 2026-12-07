@@ -4,13 +4,16 @@ Every experiment is scored with the SAME 5-fold cross-validation, grouped by spe
 (a voice is never in training and test at the same time), and the SAME metrics per recording,
 exactly as the app scores a file (window probabilities averaged).
 
-    1. run the experiments E1-E16 (classical models, our CNN, classifiers on frozen encoders)
-    2. combine the out-of-fold predictions into ensembles E9-E20 (no extra training)
+    1. run the experiments E1-E21 (classical models, our CNN, classifiers on frozen encoders, fine-tuned XLS-R)
+    2. combine the out-of-fold predictions into ensembles E9-E23 (no extra training)
     3. pick the model: lowest EER on uz / en / ru; within 0.005 of the best, a model at least 20% faster wins
     4. retrain the picked model on ALL data -> models/, write results/
 
-    python train.py            (~3 h on an RTX 4060)
+    python train.py            (~7 h on an RTX 4060, of which ~4 h fine-tuning XLS-R)
     python train.py --quick    (5% of the data, 1 epoch, saves nothing: checks that the code runs)
+
+Every finished experiment's fold predictions are kept in dataset/processed/cv_<id>.pkl: after a crash or a sleeping
+laptop, running train.py again continues where it stopped (only for the same data, folds and settings).
 
 Outputs: results/experiments.md + .csv (table), roc_best.png, breakdown.json; models/model_meta.json + model files.
 """
@@ -19,6 +22,7 @@ import csv
 import itertools
 import json
 import os
+import pickle
 import sys
 import time
 
@@ -30,7 +34,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 from voxcheck.data import ATTACK_NAMES, LANGS
 from voxcheck.models import count_params, save_checkpoint
 from voxcheck.training import (DEV, FeatureStore, classical_model, eer, metrics, per_recording, predict, train_cnn,
-                               train_mlp)
+                               train_mlp, train_xlsr)
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PROC = os.path.join(ROOT, "dataset", "processed")
@@ -58,6 +62,8 @@ EXPERIMENTS = [
     ("E16", "WavLM-Large (pretrained, frozen) + own MLP", "mlp", "wavlml", True, {}, "3x bigger WavLM"),
     ("E13", "VoxCNN-wide (own) on linear-frequency spectrogram + aug", "cnn", "lin", True,
      {"channels": (32, 64, 128, 256), "specaug": True}, "linear bands keep high-frequency TTS/vocoder artefacts (LFCC front-end)"),
+    ("E21", "XLS-R 300M fine-tuned (LoRA, first 16 layers) + own head", "ft", "wav", True, {"layers": 16, "epochs": 2},
+     "the encoder itself adapts to our task (small LoRA updates), trained on raw audio"),
 ]
 # id, members, what changed.  Ensembles average the members' probabilities; E20 learns weights (nested, see below).
 ENSEMBLES = [
@@ -67,8 +73,10 @@ ENSEMBLES = [
     ("E17", ["E10", "E15"], "average of our CNN + XLS-R 300M classifier"),
     ("E18", ["E10", "E16"], "average of our CNN + WavLM-Large classifier"),
     ("E19", ["E10", "E11", "E15", "E16"], "average of our CNN + every frozen-encoder classifier"),
+    ("E22", ["E10", "E21"], "average of our CNN + fine-tuned XLS-R"),
+    ("E23", ["E10", "E11", "E15", "E16", "E21"], "E19 + fine-tuned XLS-R"),
 ]
-WEIGHTED = ("E20", ["E10", "E11", "E15", "E16", "E13"], "weights chosen on the other folds (nested grid search)")
+WEIGHTED = ("E20", ["E10", "E11", "E15", "E16", "E13", "E21"], "weights chosen on the other folds (nested grid search)")
 ENCODER_MS = {"wavlm": ("94M", 25.0), "xlsr": ("300M", 70.0), "wavlml": ("316M", 70.0)}   # encoder on the GPU
 
 
@@ -90,6 +98,8 @@ def fit_model(exp, D, feats, rows, epochs):
         return classical_model(feat).fit(D.hc[rows], D.y[rows])
     if kind == "cnn":
         return train_cnn(feats.get(feat), D.y[rows], rows, cfg["channels"], epochs, cfg["specaug"])
+    if kind == "ft":                                       # fine-tuning: few epochs (~20 min each), not --epochs
+        return train_xlsr(feats.get(feat), D.y[rows], rows, min(epochs, cfg["epochs"]), cfg["layers"])
     return train_mlp(feats.get(feat), D.y[rows], rows, epochs)
 
 
@@ -105,6 +115,10 @@ def speed_and_size(exp, model, D, feats):
         return f"{size} frozen + {count_params(model) / 1e3:.0f}k", ms
     if kind == "sk":
         x, call, size = D.hc[:1], model.predict_proba, "-"
+    elif kind == "ft":
+        trained = sum(p.numel() for p in model.parameters() if p.requires_grad)
+        x, call = feats.get(feat)[np.arange(1)].to(DEV), (lambda v: model(v))
+        size = f"300M ({model.layers} of 24 layers used) + {trained / 1e6:.1f}M trained"
     else:
         x = feats.get(feat)[:1].float().unsqueeze(1).to(DEV)
         call, size = (lambda v: model(v)), f"{count_params(model) / 1e3:.0f}k"
@@ -166,13 +180,23 @@ def weighted_ensemble(member_ids, fold_p, scorer, step=0.1):
     return p, W[np.argmin(S.mean(1))]                      # final weights: chosen on all folds
 
 
-def cross_validate(D, feats, folds, epochs):
+def cross_validate(D, feats, folds, epochs, resume=True):
     scorer, rows, fold_p, oof = Scorer(D, folds), [], {}, {}
+    data_key = (os.path.getmtime(os.path.join(PROC, "dataset.npz")), epochs, [len(te) for _, te in folds])
     for exp in EXPERIMENTS:
         eid, name, kind, feat, use_aug, cfg, changed = exp
         if kind != "sk" and not feats.has(feat):
             print(f"{eid} skipped (no dataset/processed/{feat}.npy)")
             continue
+        cache, key = os.path.join(PROC, f"cv_{eid}.pkl"), repr((exp, data_key))
+        if resume and os.path.exists(cache):
+            saved = pickle.load(open(cache, "rb"))
+            if saved["key"] == key:                        # finished in an earlier run on the same data
+                fold_p[eid] = saved["fold_p"]
+                res, oof[eid] = scorer(fold_p[eid])
+                rows.append({**saved["row"], **res})
+                print_row(rows[-1])
+                continue
         t0, fold_p[eid] = time.time(), []
         for tr, te in folds:
             tr = tr if use_aug else tr[D.aug[tr] == 0]
@@ -183,6 +207,8 @@ def cross_validate(D, feats, folds, epochs):
         rows.append(dict(id=eid, approach=name, changed=changed, kind=kind, feat=feat, use_aug=use_aug, cfg=cfg,
                          params=params, ms_per_window=ms, train_s=round(time.time() - t0, 1), **res))
         print_row(rows[-1])
+        if resume:
+            pickle.dump({"key": key, "fold_p": fold_p[eid], "row": rows[-1]}, open(cache, "wb"))
 
     by_id = {r["id"]: r for r in rows}
     ensembles = [(e, m, c, None) for e, m, c in ENSEMBLES] + [WEIGHTED + ("weighted",)]
@@ -338,7 +364,7 @@ def main():
              StratifiedGroupKFold(n_splits=k, shuffle=True, random_state=42).split(D.hc[D.rows], y, g)]
     print(f"windows={len(D.rows)}  files={len(np.unique(D.file_id[D.rows]))}  human={int((y == 0).sum())}  "
           f"ai={int((y == 1).sum())}  device={DEV}  {k}-fold grouped cross-validation\n")
-    rows, oof = cross_validate(D, feats, folds, epochs)
+    rows, oof = cross_validate(D, feats, folds, epochs, resume=not a.quick)
     best, why = select(rows, a.tol)
     print(f"\nSelected: {best['id']} {best['approach']}  ({why})")
     if a.quick:
