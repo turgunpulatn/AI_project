@@ -34,8 +34,8 @@ DATA_STEPS = [  # 1. data
 ]
 TRAIN_STEPS = [
     [PY, "scripts/prepare_data.py"],                     # 2. features
-    [PY, "train.py"],                                    # 3. experiments + final model
-    [PY, "train_playback.py"],                           #    second model (never replaces a better one)
+    [PY, "scripts/train.py"],                            # 3. experiments + final model
+    [PY, "scripts/train_playback.py"],                   #    second model (never replaces a better one)
 ]
 
 if __name__ == "__main__":

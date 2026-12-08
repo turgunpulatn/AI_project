@@ -41,7 +41,7 @@ class Detector:
     def __init__(self, models_dir=MODELS):
         meta_path = os.path.join(models_dir, "model_meta.json")
         if not os.path.exists(meta_path):
-            raise FileNotFoundError("No trained model. Run: python scripts/prepare_data.py && python train.py")
+            raise FileNotFoundError("No trained model. Run: python scripts/prepare_data.py && python scripts/train.py")
         with open(meta_path) as f:
             self.meta = json.load(f)
         torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))

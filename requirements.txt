@@ -1,4 +1,4 @@
-# --- needed to run the demo (python app.py) and train.py ---
+# --- needed to run the demo (python app.py) and scripts/train.py ---
 flask
 librosa
 numpy

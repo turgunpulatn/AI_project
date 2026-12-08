@@ -208,7 +208,6 @@ img.fig{width:100%;border-radius:12px;border:1px solid var(--line);background:#f
 .codefield{display:grid;gap:6px;font:500 13px var(--sans);color:var(--muted);max-width:320px}
 .consent{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;cursor:pointer}
 .consent input{width:18px;height:18px;margin-top:1px;accent-color:var(--ink);flex:none}
-footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font:13px var(--sans);color:var(--faint);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -225,7 +224,7 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font:13
     <button class="tab" data-tab="about"><span data-i18n="tab_about">How it works</span></button>
   </nav>
   <div class="hright">
-    {% if not meta %}<span class="warnbadge" data-i18n="no_model">Model not loaded — run train.py</span>{% endif %}
+    {% if not meta %}<span class="warnbadge" data-i18n="no_model">Model not loaded — run scripts/train.py</span>{% endif %}
     <div class="langsw" role="group" aria-label="Interface language">
       <button data-lang="uz">UZ</button><button data-lang="en" class="on">EN</button><button data-lang="ru">RU</button>
     </div>
@@ -309,7 +308,7 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font:13
           <div class="idle" id="empty">
             <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2M21 12h0"/></svg></span>
             <h3 data-i18n="wait_title">Waiting for a voice.</h3>
-            <p class="small" data-i18n="wait_sub">Record, upload or pick a sample, then press “Analyze voice”.</p>
+            <p class="small" data-i18n="wait_sub">Record, upload or pick a sample.</p>
           </div>
           <div class="result" id="result">
             <div class="stamp" id="stamp"></div>
@@ -324,17 +323,17 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font:13
         <div class="ledrow"><span data-i18n="bar_human">Human</span><div class="led" id="hled"></div><b id="hnum"></b></div>
         <div class="ledrow hidden" id="pbrow"><span data-i18n="bar_pb">Playback</span><div class="led" id="pled"></div><b id="pnum"></b></div>
         <div class="pbwarn hidden" id="pbwarn" data-i18n-html="pbwarn"></div>
-        <div class="tl-head"><span data-i18n="tl_title">AI probability over time</span><span data-i18n="tl_sub">each bar = 2 s window</span></div>
+        <div class="tl-head"><span data-i18n="tl_title">AI over time</span><span data-i18n="tl_sub">bar = 2 s</span></div>
         <div class="tape"><div class="timeline" id="timeline"></div><div class="ticks" id="ticks"></div></div>
         <p class="note" id="unsureNote" style="color:var(--warn)"></p>
         <div class="fb" id="fb">
-          <span data-i18n="fb_q">Wrong answer? Teach the model:</span>
+          <span data-i18n="fb_q">Wrong?</span>
           <button class="btn ghost small" data-label="ai" data-i18n="fb_ai">It was AI</button>
           <button class="btn ghost small" data-label="human" data-i18n="fb_human">It was a human</button>
-          <label class="consent fbconsent"><input type="checkbox" id="fbConsent"> <span data-i18n="c_consent">I agree that my voice recordings are stored and used to train and test VoxCheck.</span></label>
+          <label class="consent fbconsent"><input type="checkbox" id="fbConsent"> <span data-i18n="c_consent">I agree that my recordings are stored and used to train VoxCheck (IUT project, not published).</span></label>
           <span id="fbStatus" class="small"></span>
         </div>
-        <p class="note" data-i18n="disclaimer">Experimental model. The result is a probability, not proof.</p>
+        <p class="note" data-i18n="disclaimer">A probability, not proof.</p>
       </div>
     </div>
   </div>
@@ -350,7 +349,7 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font:13
       <div class="contrib" id="contrib">
         <label class="codefield hidden" id="codeRow"><span data-i18n="c_code">Team access code</span>
           <input type="text" id="accessCode" autocomplete="off" maxlength="64"></label>
-        <label class="consent"><input type="checkbox" id="consent"> <span data-i18n="c_consent">I agree that my voice recordings are stored and used to train and test VoxCheck.</span></label>
+        <label class="consent"><input type="checkbox" id="consent"> <span data-i18n="c_consent">I agree that my recordings are stored and used to train VoxCheck (IUT project, not published).</span></label>
       </div>
       <div class="prompt" id="sentence"></div>
       <button class="link" id="next" data-i18n="c_next">↻ another sentence</button>
@@ -412,7 +411,6 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font:13
   <div class="panel" id="figs"><div class="pbody" id="figsBody"></div></div>
 </section>
 
-<footer><span>VoxCheck</span><span data-i18n="footer">IUT · Artificial Intelligence · runs locally, nothing leaves this laptop</span></footer>
 </main>
 
 <script>
@@ -426,7 +424,7 @@ const ICON_STOP = '<svg width="28" height="28" viewBox="0 0 24 24" fill="current
 /* ================================================= i18n */
 const I18N = {
  en: {
-  tagline: "Real voice or a machine?", no_model: "Model not loaded — run train.py",
+  tagline: "Real voice or a machine?", no_model: "Model not loaded — run scripts/train.py",
   tab_check: "Check a voice", tab_collect: "Collect data", tab_about: "How it works",
   hero: "Is this voice real?",
   hero_sub: "Record or upload 3–15 seconds of speech in Uzbek, English or Russian.",
@@ -434,32 +432,32 @@ const I18N = {
   lamp_idle: "standby", lamp_rec: "recording", lamp_loaded: "loaded", lamp_busy: "analyzing", lamp_done: "done",
   src_mic: "Microphone", src_upload: "Upload", src_samples: "Samples",
   rec_hint: "Press to record · max 30 s", drop_title: "Drop an audio file",
-  drop_sub: "or click to browse · wav, mp3, ogg, m4a, webm, flac", clear: "clear",
+  drop_sub: "or click · wav, mp3, ogg, m4a, webm, flac", clear: "clear",
   analyze: "Analyze voice", analyzing: "Analyzing…",
-  st_start: "Record or upload audio to start.", st_ready: "Ready. Press “Analyze voice”.",
-  st_short: "Recording too short — speak for at least 2 seconds.", st_big: "File is larger than 25 MB.",
-  st_notaudio: "That doesn't look like an audio file.", st_timeout: "Timed out — try a shorter clip.",
-  st_server: "Server is not running.", mic_blocked: "Microphone blocked. Allow it for this site (lock icon in the address bar) and for the browser in Windows / phone settings (Privacy → Microphone), then reload.", mic_none: "No microphone found on this device.", mic_busy: "The microphone is busy or unavailable. Close apps that use it (Zoom, Discord, a call) and reload.", mic_noapi: "This browser cannot use the microphone. Open the link in Chrome or Safari, not inside Telegram / Instagram.",
-  rec_done: "Recorded {s} s — press to record again", mic_rec_name: "Microphone recording ({s} s)", sample_name: "Sample: ",
+  st_start: "Record or upload audio.", st_ready: "Ready.",
+  st_short: "Too short: speak at least 2 s.", st_big: "File over 25 MB.",
+  st_notaudio: "Not an audio file.", st_timeout: "Timed out. Try a shorter clip.",
+  st_server: "Server is not running.", mic_blocked: "Microphone blocked. Allow it in the address bar (lock icon) and in the system privacy settings, then reload.", mic_none: "No microphone found.", mic_busy: "Microphone busy. Close Zoom, Discord or a call, then reload.", mic_noapi: "Open the link in Chrome or Safari, not inside Telegram / Instagram.",
+  rec_done: "Recorded {s} s", mic_rec_name: "Microphone recording ({s} s)", sample_name: "Sample: ",
   hint_keys: "<kbd>R</kbd> record / stop · <kbd>Enter</kbd> analyze",
   meter_human: "Human", meter_ai: "AI", ai_prob: "AI probability",
-  wait_title: "No audio yet", wait_sub: "Record, upload or pick a sample, then press “Analyze voice”.",
+  wait_title: "No audio yet", wait_sub: "Record, upload or pick a sample.",
   stamp_ai: "Synthetic", stamp_human: "Human", stamp_unsure: "Uncertain",
-  v_ai: "This voice is most likely AI-generated.", v_human: "This sounds like a real person.",
-  v_played: "An AI voice played from a device (phone, laptop, speaker).",
-  v_unsure: "Hard to tell — leaning {x}.", x_ai: "AI", x_human: "human",
-  stamp_played: "Synthetic", stamp_live: "Live", v_live: "A live voice, not played from a device.",
-  x_played: "AI from a device", stamp_rec: "Recording", v_rec: "A real person, but played from a device (a recording or video), not spoken live.", x_live: "live voice",
-  mic_note: "<b>Recorded with the microphone.</b> It counts as AI only if both checks agree: the sound comes from a device (playback check: {p}%) and the voice itself sounds AI (voice model: {v}%). A video of a real person played from a phone is a recording, not AI.",
-  conf: "Confidence: {c}", c_high: "high", c_medium: "medium", c_low: "low", dur: "{s} s audio", lat: "{ms} ms",
+  v_ai: "Likely AI-generated.", v_human: "Likely a real person.",
+  v_played: "AI voice played from a device.",
+  v_unsure: "Unclear, leaning {x}.", x_ai: "AI", x_human: "human",
+  stamp_played: "Synthetic", stamp_live: "Live", v_live: "Live voice.",
+  x_played: "AI from a device", stamp_rec: "Recording", v_rec: "Real person, played from a device.", x_live: "live voice",
+  mic_note: "<b>Microphone:</b> AI only if played from a device ({p}%) and the voice sounds AI ({v}%).",
+  conf: "Confidence: {c}", c_high: "high", c_medium: "medium", c_low: "low", dur: "{s} s", lat: "{ms} ms",
   bar_ai: "AI", bar_human: "Human", bar_pb: "Playback",
-  pbwarn: "<b>Played from a device.</b> This voice sounds like it comes from a phone, laptop or speaker, not spoken live. In a call or a voice check, that's a typical sign of a fake.",
-  pbweak: "<b>Maybe played from a device (weak signal).</b> The voice itself sounds human. The playback check is unsure, which often happens with a new room, distance or microphone. If you spoke live, press <i>It was a human</i>.",
-  tl_title: "AI probability over time", tl_sub: "each bar = 2 s window",
-  unsure_note: "The model isn't sure. Try a longer clip (5–15 s) of clear speech without music.",
-  fb_q: "Wrong answer? Teach the model:", fb_ai: "It was AI", fb_human: "It was a human",
-  fb_saved: "Thanks! The model got your answer ({l}) and will learn from it at the next update. Corrections so far: {n}.", fb_sending: "Sending…", fb_consent: "Tick the consent box above first, then press the button again.",
-  disclaimer: "Experimental model. The result is a probability, not proof.",
+  pbwarn: "<b>Played from a device</b>, not spoken live.",
+  pbweak: "<b>Maybe played from a device</b> (weak signal).",
+  tl_title: "AI over time", tl_sub: "bar = 2 s",
+  unsure_note: "Unsure. Try 5–15 s of clear speech.",
+  fb_q: "Wrong?", fb_ai: "It was AI", fb_human: "It was a human",
+  fb_saved: "Thanks, saved ({l}).", fb_sending: "Sending…", fb_consent: "Tick the consent box first.",
+  disclaimer: "A probability, not proof.",
   c_title: "Grow the dataset",
   c_sub: "Read the sentence aloud, listen back, then save. Use one name per person. For AI examples, play a TTS voice from a phone and record it here with the label ai.",
   c_next: "↻ another sentence", c_rec: "Press to record", c_speaker: "Speaker name, e.g. aziz",
@@ -482,10 +480,9 @@ const I18N = {
   pb_on: "Enabled in the app.", pb_off: "Not enabled yet: not accurate enough on real recordings.",
   pb_counts: "{r} real replays, {l} live recordings. Per real recording; it decides microphone input in the app.",
   pb_acc: "Accuracy", pb_live: "Live accepted", pb_caught: "Played caught", a_roc: "ROC curves (out-of-fold)", a_prep: "Preprocessing: before → after",
-  footer: "IUT · Artificial Intelligence · runs locally, nothing leaves this laptop",
  },
  uz: {
-  tagline: "Haqiqiy ovozmi yoki mashina?", no_model: "Model yuklanmagan — train.py ni ishga tushiring",
+  tagline: "Haqiqiy ovozmi yoki mashina?", no_model: "Model yuklanmagan — scripts/train.py ni ishga tushiring",
   tab_check: "Ovozni tekshirish", tab_collect: "Ma'lumot yig'ish", tab_about: "Qanday ishlaydi",
   hero: "Bu ovoz haqiqiymi?",
   hero_sub: "O'zbek, ingliz yoki rus tilida 3–15 soniyalik nutqni yozib oling yoki yuklang.",
@@ -493,32 +490,32 @@ const I18N = {
   lamp_idle: "kutish", lamp_rec: "yozilmoqda", lamp_loaded: "yuklandi", lamp_busy: "tahlil", lamp_done: "tayyor",
   src_mic: "Mikrofon", src_upload: "Yuklash", src_samples: "Namunalar",
   rec_hint: "Yozish uchun bosing · maks. 30 s", drop_title: "Audio faylni shu yerga tashlang",
-  drop_sub: "yoki tanlash uchun bosing · wav, mp3, ogg, m4a, webm, flac", clear: "tozalash",
+  drop_sub: "yoki bosing · wav, mp3, ogg, m4a, webm, flac", clear: "tozalash",
   analyze: "Tahlil qilish", analyzing: "Tahlil qilinmoqda…",
-  st_start: "Boshlash uchun ovoz yozing yoki fayl yuklang.", st_ready: "Tayyor. “Tahlil qilish” tugmasini bosing.",
-  st_short: "Yozuv juda qisqa — kamida 2 soniya gapiring.", st_big: "Fayl 25 MB dan katta.",
-  st_notaudio: "Bu audio faylga o'xshamaydi.", st_timeout: "Vaqt tugadi — qisqaroq yozuv bilan urinib ko'ring.",
-  st_server: "Server ishlamayapti.", mic_blocked: "Mikrofon bloklangan. Bu sayt uchun ruxsat bering (manzil satridagi qulf belgisi) va Windows / telefon sozlamalarida brauzerga (Maxfiylik → Mikrofon), so'ng sahifani yangilang.", mic_none: "Bu qurilmada mikrofon topilmadi.", mic_busy: "Mikrofon band yoki ishlamayapti. Uni ishlatayotgan ilovalarni yoping (Zoom, Discord, qo'ng'iroq) va sahifani yangilang.", mic_noapi: "Bu brauzer mikrofondan foydalana olmaydi. Havolani Telegram / Instagram ichida emas, Chrome yoki Safari'da oching.",
-  rec_done: "{s} s yozildi — qayta yozish uchun bosing", mic_rec_name: "Mikrofon yozuvi ({s} s)", sample_name: "Namuna: ",
+  st_start: "Ovoz yozing yoki fayl yuklang.", st_ready: "Tayyor.",
+  st_short: "Juda qisqa: kamida 2 s gapiring.", st_big: "Fayl 25 MB dan katta.",
+  st_notaudio: "Bu audio fayl emas.", st_timeout: "Vaqt tugadi. Qisqaroq yozuv bilan urinib ko'ring.",
+  st_server: "Server ishlamayapti.", mic_blocked: "Mikrofon bloklangan. Manzil satridagi qulf belgisi va tizimning maxfiylik sozlamalarida ruxsat bering, so'ng yangilang.", mic_none: "Mikrofon topilmadi.", mic_busy: "Mikrofon band. Zoom, Discord yoki qo'ng'iroqni yoping, so'ng yangilang.", mic_noapi: "Havolani Telegram / Instagram ichida emas, Chrome yoki Safari'da oching.",
+  rec_done: "{s} s yozildi", mic_rec_name: "Mikrofon yozuvi ({s} s)", sample_name: "Namuna: ",
   hint_keys: "<kbd>R</kbd> yozish / to'xtatish · <kbd>Enter</kbd> tahlil",
   meter_human: "Inson", meter_ai: "SI", ai_prob: "SI ehtimoli",
-  wait_title: "Hali audio yo'q", wait_sub: "Ovoz yozing, fayl yuklang yoki namunani tanlang, so'ng “Tahlil qilish”ni bosing.",
+  wait_title: "Hali audio yo'q", wait_sub: "Ovoz yozing, fayl yuklang yoki namuna tanlang.",
   stamp_ai: "Sun'iy", stamp_human: "Inson", stamp_unsure: "Noaniq",
-  v_ai: "Bu ovoz katta ehtimol bilan sun'iy intellekt tomonidan yaratilgan.", v_human: "Bu haqiqiy odamning ovoziga o'xshaydi.",
-  v_played: "Qurilmadan (telefon, noutbuk, karnay) ijro etilgan SI ovozi.",
-  v_unsure: "Aniqlash qiyin — {x} tomonga moyil.", x_ai: "SI", x_human: "inson",
-  stamp_played: "Sun'iy", stamp_live: "Jonli", v_live: "Jonli ovoz, qurilmadan ijro etilmagan.",
-  x_played: "qurilmadan SI", stamp_rec: "Yozuv", v_rec: "Haqiqiy odam, lekin qurilmadan ijro etilgan (yozuv yoki video), jonli emas.", x_live: "jonli ovoz",
-  mic_note: "<b>Mikrofonda yozildi.</b> Ikkala tekshiruv rozi bo'lsagina SI deyiladi: ovoz qurilmadan keladi (qurilma tekshiruvi: {p}%) va ovozning o'zi SI ga o'xshaydi (ovoz modeli: {v}%). Telefondan qo'yilgan haqiqiy odam videosi bu yozuv, SI emas.",
-  conf: "Ishonch: {c}", c_high: "yuqori", c_medium: "o'rtacha", c_low: "past", dur: "{s} s audio", lat: "{ms} ms",
+  v_ai: "Ehtimol, SI ovozi.", v_human: "Ehtimol, haqiqiy odam.",
+  v_played: "Qurilmadan ijro etilgan SI ovozi.",
+  v_unsure: "Noaniq, {x} tomonga moyil.", x_ai: "SI", x_human: "inson",
+  stamp_played: "Sun'iy", stamp_live: "Jonli", v_live: "Jonli ovoz.",
+  x_played: "qurilmadan SI", stamp_rec: "Yozuv", v_rec: "Haqiqiy odam, qurilmadan ijro etilgan.", x_live: "jonli ovoz",
+  mic_note: "<b>Mikrofon:</b> qurilmadan ijro etilsa ({p}%) va ovoz SI ga o'xshasa ({v}%), SI deyiladi.",
+  conf: "Ishonch: {c}", c_high: "yuqori", c_medium: "o'rtacha", c_low: "past", dur: "{s} s", lat: "{ms} ms",
   bar_ai: "SI", bar_human: "Inson", bar_pb: "Qurilma",
-  pbwarn: "<b>Qurilmadan ijro etilgan.</b> Bu ovoz jonli gapirilmagan — telefon, noutbuk yoki karnaydan eshitilmoqda. Qo'ng'iroq yoki ovozli tekshiruvda bu soxtalikning odatiy belgisi.",
-  pbweak: "<b>Ehtimol qurilmadan ijro etilgan (kuchsiz belgi).</b> Ovozning o'zi inson ovoziga o'xshaydi. Ijro tekshiruvi ishonchsiz — bu ko'pincha yangi xona, masofa yoki mikrofonda bo'ladi. Agar jonli gapirgan bo'lsangiz, <i>Bu odam edi</i> tugmasini bosing.",
-  tl_title: "Vaqt bo'yicha SI ehtimoli", tl_sub: "har bir ustun = 2 s",
-  unsure_note: "Model ishonchsiz. Musiqasiz, aniq nutqdan iborat uzunroq (5–15 s) yozuv bilan urinib ko'ring.",
-  fb_q: "Javob noto'g'rimi? Modelni o'rgating:", fb_ai: "Bu SI edi", fb_human: "Bu odam edi",
-  fb_saved: "Rahmat! Model javobingizni oldi (“{l}”) va keyingi yangilanishda undan o'rganadi. Jami tuzatishlar: {n}.", fb_sending: "Yuborilmoqda…", fb_consent: "Avval yuqoridagi rozilik belgisini qo'ying, keyin tugmani yana bosing.",
-  disclaimer: "Eksperimental model. Natija — bu ehtimollik, isbot emas.",
+  pbwarn: "<b>Qurilmadan ijro etilgan</b>, jonli emas.",
+  pbweak: "<b>Ehtimol qurilmadan ijro etilgan</b> (kuchsiz belgi).",
+  tl_title: "Vaqt bo'yicha SI", tl_sub: "ustun = 2 s",
+  unsure_note: "Noaniq. 5–15 s aniq nutq bilan urinib ko'ring.",
+  fb_q: "Noto'g'rimi?", fb_ai: "Bu SI edi", fb_human: "Bu odam edi",
+  fb_saved: "Rahmat, saqlandi ({l}).", fb_sending: "Yuborilmoqda…", fb_consent: "Avval rozilik belgisini qo'ying.",
+  disclaimer: "Bu ehtimollik, isbot emas.",
   c_title: "Ma'lumotlar to'plamini kengaytiring",
   c_sub: "Gapni ovoz chiqarib o'qing, tinglab ko'ring va saqlang. Har bir odam uchun bitta ism. SI namunalari uchun TTS ovozini telefondan ijro eting va bu yerda ai belgisi bilan yozib oling.",
   c_next: "↻ boshqa gap", c_rec: "Yozish uchun bosing", c_speaker: "Ism, masalan: aziz",
@@ -541,10 +538,9 @@ const I18N = {
   pb_on: "Ilovada yoqilgan.", pb_off: "Hali yoqilmagan: haqiqiy yozuvlarda aniqligi yetarli emas.",
   pb_counts: "{r} ta haqiqiy qayta ijro, {l} ta jonli yozuv. Har bir haqiqiy yozuv bo'yicha; ilovada mikrofon yozuvlari uchun u qaror qiladi.",
   pb_acc: "Aniqlik", pb_live: "Jonli qabul", pb_caught: "Ijro aniqlandi", a_roc: "ROC egri chiziqlari", a_prep: "Qayta ishlash: oldin → keyin",
-  footer: "IUT · Sun'iy intellekt · lokal ishlaydi, hech narsa noutbukdan chiqmaydi",
  },
  ru: {
-  tagline: "Живой голос или машина?", no_model: "Модель не загружена — запустите train.py",
+  tagline: "Живой голос или машина?", no_model: "Модель не загружена — запустите scripts/train.py",
   tab_check: "Проверить голос", tab_collect: "Сбор данных", tab_about: "Как это работает",
   hero: "Это настоящий голос?",
   hero_sub: "Запишите или загрузите 3–15 секунд речи на узбекском, английском или русском.",
@@ -552,32 +548,32 @@ const I18N = {
   lamp_idle: "ожидание", lamp_rec: "запись", lamp_loaded: "загружено", lamp_busy: "анализ", lamp_done: "готово",
   src_mic: "Микрофон", src_upload: "Файл", src_samples: "Примеры",
   rec_hint: "Нажмите для записи · макс. 30 с", drop_title: "Перетащите аудиофайл",
-  drop_sub: "или нажмите, чтобы выбрать · wav, mp3, ogg, m4a, webm, flac", clear: "очистить",
+  drop_sub: "или нажмите · wav, mp3, ogg, m4a, webm, flac", clear: "очистить",
   analyze: "Анализировать", analyzing: "Анализ…",
-  st_start: "Запишите или загрузите аудио, чтобы начать.", st_ready: "Готово. Нажмите «Анализировать».",
-  st_short: "Слишком короткая запись — говорите хотя бы 2 секунды.", st_big: "Файл больше 25 МБ.",
-  st_notaudio: "Это не похоже на аудиофайл.", st_timeout: "Время вышло — попробуйте запись покороче.",
-  st_server: "Сервер не запущен.", mic_blocked: "Микрофон заблокирован. Разрешите его для сайта (замок в адресной строке) и для браузера в настройках Windows / телефона (Конфиденциальность → Микрофон), затем обновите страницу.", mic_none: "На этом устройстве не найден микрофон.", mic_busy: "Микрофон занят или недоступен. Закройте приложения, которые его используют (Zoom, Discord, звонок), и обновите страницу.", mic_noapi: "Этот браузер не может использовать микрофон. Откройте ссылку в Chrome или Safari, а не внутри Telegram / Instagram.",
-  rec_done: "Записано {s} с — нажмите, чтобы записать снова", mic_rec_name: "Запись с микрофона ({s} с)", sample_name: "Пример: ",
+  st_start: "Запишите или загрузите аудио.", st_ready: "Готово.",
+  st_short: "Слишком коротко: говорите хотя бы 2 с.", st_big: "Файл больше 25 МБ.",
+  st_notaudio: "Это не аудиофайл.", st_timeout: "Время вышло. Попробуйте запись короче.",
+  st_server: "Сервер не запущен.", mic_blocked: "Микрофон заблокирован. Разрешите его (замок в адресной строке и настройки конфиденциальности системы), затем обновите страницу.", mic_none: "Микрофон не найден.", mic_busy: "Микрофон занят. Закройте Zoom, Discord или звонок и обновите страницу.", mic_noapi: "Откройте ссылку в Chrome или Safari, а не внутри Telegram / Instagram.",
+  rec_done: "Записано {s} с", mic_rec_name: "Запись с микрофона ({s} с)", sample_name: "Пример: ",
   hint_keys: "<kbd>R</kbd> запись / стоп · <kbd>Enter</kbd> анализ",
   meter_human: "Человек", meter_ai: "ИИ", ai_prob: "Вероятность ИИ",
-  wait_title: "Аудио пока нет", wait_sub: "Запишите, загрузите или выберите пример, затем нажмите «Анализировать».",
+  wait_title: "Аудио пока нет", wait_sub: "Запишите, загрузите или выберите пример.",
   stamp_ai: "Синтез", stamp_human: "Человек", stamp_unsure: "Неясно",
-  v_ai: "Этот голос, скорее всего, создан ИИ.", v_human: "Похоже на живого человека.",
-  v_played: "Голос ИИ, воспроизведённый с устройства (телефон, ноутбук, колонка).",
-  v_unsure: "Трудно сказать — скорее {x}.", x_ai: "ИИ", x_human: "человек",
-  stamp_played: "Синтез", stamp_live: "Вживую", v_live: "Живой голос, не воспроизведён с устройства.",
-  x_played: "ИИ с устройства", stamp_rec: "Запись", v_rec: "Реальный человек, но звук с устройства (запись или видео), а не вживую.", x_live: "живой голос",
-  mic_note: "<b>Записано с микрофона.</b> «ИИ» только если обе проверки согласны: звук идёт из устройства (проверка воспроизведения: {p}%) и сам голос похож на ИИ (голосовая модель: {v}%). Видео реального человека с телефона — это запись, а не ИИ.",
-  conf: "Уверенность: {c}", c_high: "высокая", c_medium: "средняя", c_low: "низкая", dur: "{s} с аудио", lat: "{ms} мс",
+  v_ai: "Скорее всего, ИИ.", v_human: "Скорее всего, человек.",
+  v_played: "Голос ИИ с устройства.",
+  v_unsure: "Неясно, скорее {x}.", x_ai: "ИИ", x_human: "человек",
+  stamp_played: "Синтез", stamp_live: "Вживую", v_live: "Живой голос.",
+  x_played: "ИИ с устройства", stamp_rec: "Запись", v_rec: "Реальный человек, но с устройства.", x_live: "живой голос",
+  mic_note: "<b>Микрофон:</b> «ИИ», только если звук с устройства ({p}%) и голос похож на ИИ ({v}%).",
+  conf: "Уверенность: {c}", c_high: "высокая", c_medium: "средняя", c_low: "низкая", dur: "{s} с", lat: "{ms} мс",
   bar_ai: "ИИ", bar_human: "Человек", bar_pb: "С устройства",
-  pbwarn: "<b>Воспроизведено с устройства.</b> Голос звучит из телефона, ноутбука или колонки, а не вживую. В звонке или голосовой проверке это типичный признак подделки.",
-  pbweak: "<b>Возможно, воспроизведено с устройства (слабый признак).</b> Сам голос звучит как человеческий. Проверка воспроизведения не уверена — так часто бывает в новой комнате, на другом расстоянии или с другим микрофоном. Если вы говорили вживую, нажмите <i>Это был человек</i>.",
-  tl_title: "Вероятность ИИ во времени", tl_sub: "каждый столбец = 2 с",
-  unsure_note: "Модель не уверена. Попробуйте запись подлиннее (5–15 с) с чистой речью без музыки.",
-  fb_q: "Ответ неверный? Научите модель:", fb_ai: "Это был ИИ", fb_human: "Это был человек",
-  fb_saved: "Спасибо! Модель получила ваш ответ («{l}») и учтёт его при следующем обновлении. Всего исправлений: {n}.", fb_sending: "Отправка…", fb_consent: "Сначала отметьте согласие выше, затем нажмите кнопку ещё раз.",
-  disclaimer: "Экспериментальная модель. Результат — вероятность, а не доказательство.",
+  pbwarn: "<b>Воспроизведено с устройства</b>, а не вживую.",
+  pbweak: "<b>Возможно, с устройства</b> (слабый признак).",
+  tl_title: "ИИ во времени", tl_sub: "столбец = 2 с",
+  unsure_note: "Модель не уверена. Нужно 5–15 с чистой речи.",
+  fb_q: "Ошибка?", fb_ai: "Это был ИИ", fb_human: "Это был человек",
+  fb_saved: "Спасибо, сохранено ({l}).", fb_sending: "Отправка…", fb_consent: "Сначала отметьте согласие.",
+  disclaimer: "Это вероятность, а не доказательство.",
   c_title: "Пополните датасет",
   c_sub: "Прочитайте предложение вслух, прослушайте и сохраните. Одно имя на человека. Для примеров ИИ воспроизведите TTS-голос с телефона и запишите здесь с меткой ai.",
   c_next: "↻ другое предложение", c_rec: "Нажмите для записи", c_speaker: "Имя, например: aziz",
@@ -600,35 +596,34 @@ const I18N = {
   pb_on: "Включён в приложении.", pb_off: "Пока не включён: недостаточно точен на реальных записях.",
   pb_counts: "Реальных воспроизведений: {r}, живых записей: {l}. По каждой реальной записи; в приложении он решает для записей с микрофона.",
   pb_acc: "Точность", pb_live: "Живой принят", pb_caught: "Воспр. пойман", a_roc: "ROC-кривые (вне фолда)", a_prep: "Предобработка: до → после",
-  footer: "IUT · Искусственный интеллект · работает локально, ничего не покидает ноутбук",
  },
 };
 
 const I18N_EXTRA = {
  en: {gate_title: "Enter the team access code", gate_sub: "You got it together with this link.", gate_btn: "Continue",
-      c_code: "Team access code", c_consent: "I agree that my voice recordings are stored and used to train and test VoxCheck for our IUT course project. They are not published.",
-      err_code: "Wrong or missing team access code — ask the project owner.", err_consent: "Tick the consent box in the Collect data tab first.",
-      err_decode: "This file couldn't be read as audio. Try wav, mp3, ogg, m4a or webm.",
-      err_speech: "Not enough speech — record at least 2 seconds of voice.", err_empty: "The recording is empty — check that the right microphone is selected.",
-      err_big: "File is too large (max 25 MB).", err_generic: "Something went wrong on the server. Try again.",
-      srv_bad: "The server can't analyse audio right now: {e}. Restart it with: python app.py",
-      srv_down: "The VoxCheck server isn't running. Start it with: python app.py"},
+      c_code: "Team access code", c_consent: "I agree that my recordings are stored and used to train VoxCheck (IUT project, not published).",
+      err_code: "Wrong access code. Ask the project owner.", err_consent: "Tick the consent box first.",
+      err_decode: "Can't read this file. Use wav, mp3, ogg, m4a or webm.",
+      err_speech: "Too little speech: need at least 2 s.", err_empty: "Empty recording. Check the microphone.",
+      err_big: "File too large (max 25 MB).", err_generic: "Server error. Try again.",
+      srv_bad: "Server can't analyse audio: {e}. Restart: python app.py",
+      srv_down: "Server not running. Start: python app.py"},
  uz: {gate_title: "Jamoa kirish kodini kiriting", gate_sub: "Kod sizga havola bilan birga yuborilgan.", gate_btn: "Davom etish",
-      c_code: "Jamoa kirish kodi", c_consent: "Ovoz yozuvlarim IUT kurs loyihamiz doirasida VoxCheck'ni o'qitish va sinash uchun saqlanishi va ishlatilishiga roziman. Ular ommaga e'lon qilinmaydi.",
-      err_code: "Jamoa kirish kodi noto'g'ri yoki kiritilmagan — loyiha egasidan so'rang.", err_consent: "Avval “Ma'lumot yig'ish” bo'limida rozilik belgisini qo'ying.",
-      err_decode: "Bu faylni audio sifatida o'qib bo'lmadi. wav, mp3, ogg, m4a yoki webm bilan urinib ko'ring.",
-      err_speech: "Nutq yetarli emas — kamida 2 soniya gapiring.", err_empty: "Yozuv bo'sh — to'g'ri mikrofon tanlanganini tekshiring.",
-      err_big: "Fayl juda katta (maks. 25 MB).", err_generic: "Serverda xatolik yuz berdi. Qayta urinib ko'ring.",
-      srv_bad: "Server hozir audioni tahlil qila olmayapti: {e}. Qayta ishga tushiring: python app.py",
-      srv_down: "VoxCheck serveri ishlamayapti. Ishga tushiring: python app.py"},
+      c_code: "Jamoa kirish kodi", c_consent: "Yozuvlarim VoxCheck'ni o'qitish uchun saqlanishi va ishlatilishiga roziman (IUT loyihasi, e'lon qilinmaydi).",
+      err_code: "Kirish kodi noto'g'ri. Loyiha egasidan so'rang.", err_consent: "Avval rozilik belgisini qo'ying.",
+      err_decode: "Faylni o'qib bo'lmadi. wav, mp3, ogg, m4a yoki webm yuklang.",
+      err_speech: "Nutq kam: kamida 2 s kerak.", err_empty: "Yozuv bo'sh. Mikrofonni tekshiring.",
+      err_big: "Fayl juda katta (maks. 25 MB).", err_generic: "Server xatosi. Qayta urinib ko'ring.",
+      srv_bad: "Server audioni tahlil qila olmayapti: {e}. Qayta ishga tushiring: python app.py",
+      srv_down: "Server ishlamayapti. Ishga tushiring: python app.py"},
  ru: {gate_title: "Введите код доступа команды", gate_sub: "Код прислали вместе с этой ссылкой.", gate_btn: "Продолжить",
-      c_code: "Код доступа команды", c_consent: "Я согласен(на), что мои записи голоса хранятся и используются для обучения и проверки VoxCheck в учебном проекте IUT. Они не публикуются.",
-      err_code: "Неверный или пустой код доступа — спросите у владельца проекта.", err_consent: "Сначала отметьте согласие во вкладке «Сбор данных».",
-      err_decode: "Не удалось прочитать файл как аудио. Попробуйте wav, mp3, ogg, m4a или webm.",
-      err_speech: "Недостаточно речи — запишите хотя бы 2 секунды голоса.", err_empty: "Запись пустая — проверьте, выбран ли нужный микрофон.",
+      c_code: "Код доступа команды", c_consent: "Я согласен(на), что мои записи хранятся и используются для обучения VoxCheck (проект IUT, не публикуются).",
+      err_code: "Неверный код доступа. Спросите у владельца проекта.", err_consent: "Сначала отметьте согласие.",
+      err_decode: "Не удалось прочитать файл. Подойдут wav, mp3, ogg, m4a, webm.",
+      err_speech: "Мало речи: нужно хотя бы 2 с.", err_empty: "Запись пустая. Проверьте микрофон.",
       err_big: "Файл слишком большой (макс. 25 МБ).", err_generic: "Ошибка на сервере. Попробуйте ещё раз.",
-      srv_bad: "Сервер сейчас не может анализировать аудио: {e}. Перезапустите: python app.py",
-      srv_down: "Сервер VoxCheck не запущен. Запустите: python app.py"},
+      srv_bad: "Сервер не может анализировать аудио: {e}. Перезапустите: python app.py",
+      srv_down: "Сервер не запущен. Запустите: python app.py"},
 };
 for (const l in I18N_EXTRA) Object.assign(I18N[l], I18N_EXTRA[l]);
 function serverError(msg) {        // backend messages (English) -> translated keys
@@ -1036,7 +1031,7 @@ async function loadAbout() {
         <td>${esc(r.approach)}</td><td class="small">${esc(r.changed)}</td><td class="num">${f(r.acc)}</td><td class="num">${f(r.f1)}</td>
         <td class="num">${f(r.auc)}</td><td class="num">${f(r.eer)}<span class="ebar" style="width:${Math.round(Math.min(+r.eer || 0, .6) * 80)}px"></span></td>
         <td class="num">${esc(r.ms_per_window)}</td></tr>`).join("");
-  } else $("exps").innerHTML = '<tr><td class="small">Run train.py to fill this table.</td></tr>';
+  } else $("exps").innerHTML = '<tr><td class="small">Run scripts/train.py to fill this table.</td></tr>';
   if (d.breakdown) {
     const pc = v => v === null || v === undefined || isNaN(v) ? "–" : (v * 100).toFixed(1) + "%";
     const bar = v => v === null || v === undefined ? "" : `<span class="ebar" style="width:${Math.round(v * 60)}px;background:${v >= .9 ? "var(--human)" : v >= .75 ? "var(--warn)" : "var(--ai)"}"></span>`;

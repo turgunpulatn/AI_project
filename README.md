@@ -24,6 +24,18 @@ Open http://127.0.0.1:5000: record from the microphone, upload a file or try a s
 
 ## How it works
 
+```
+app.py               the web demo
+run_pipeline.py      all steps below, in order
+scripts/             the steps: data, features, training, evaluation (+ share.ps1, the public link)
+voxcheck/            the shared library: audio, augmentation, models, training, the app's detector
+templates/, static/  the web page
+models/              the trained models the app loads
+results/             tables, plots and logs written by the scripts
+tests/               automatic tests; audio/ has clips for hand tests
+texts/               sentences for the TTS voices and for recording
+```
+
 The project is five steps. Each step is one file, and `run_pipeline.py` runs them in order.
 
 | Step | File | What it does |
@@ -33,8 +45,8 @@ The project is five steps. Each step is one file, and `run_pipeline.py` runs the
 | | `scripts/make_fakes.py` | voice-changer and vocoder fakes made from real recordings |
 | | `scripts/record_mic.py` | real laptop-microphone data: live speech, and audio played from a speaker |
 | 2. Features | `scripts/prepare_data.py` | clean → augment → 2 s windows → spectrograms, hand-crafted features, encoder features |
-| 3. Training | `train.py` | 23 experiments with grouped cross-validation, the selection rule, the final model |
-| | `train_playback.py` | second model: is the voice played from a device? |
+| 3. Training | `scripts/train.py` | 23 experiments with grouped cross-validation, the selection rule, the final model |
+| | `scripts/train_playback.py` | second model: is the voice played from a device? |
 | 4. Evaluation | `scripts/evaluate.py` | tests on voices, speakers and a TTS engine that are not in the dataset |
 | 5. Demo | `app.py`, `templates/index.html` | the web app |
 
@@ -229,7 +241,7 @@ averaging two CNN seeds, and for the playback detector a second seed or adding a
   name with `___` broke the `<group>__<id>` file names.
 
 ### Playback detector ("is the voice coming from a speaker?")
-A second model (`train_playback.py`, `results/playback.md`), trained on 87 real replays recorded with a microphone
+A second model (`scripts/train_playback.py`, `results/playback.md`), trained on 87 real replays recorded with a microphone
 (50 of them AI voices played from a phone into the app), 79 live recordings and 2,500 simulated replays. It is one half of the
 **microphone rule** in the app (see above): "played from a device" when its score is at least the threshold calibrated on the real recordings
 (now 0.24; the page shows it rescaled so the threshold is 50%). Per real recording, nested (threshold fitted on 4/5, tested on 1/5):
@@ -277,7 +289,7 @@ File names carry the metadata: `<group>__<rest>.wav`, e.g. `fl-uz-s1591__…wav`
 #   FLEURS data/<lang>/audio/dev.tar.gz + dev.tsv        https://huggingface.co/datasets/google/fleurs
 python run_pipeline.py               # everything: data, features, training (data steps skip existing files)
 python run_pipeline.py --skip-data   # after new recordings: features (~40 min) + training (~5 h) on an RTX 4060
-python train.py --quick              # 5% of the data, 1 epoch, saves nothing: checks the code in a few minutes
+python scripts/train.py --quick      # 5% of the data, 1 epoch, saves nothing: checks the code in a few minutes
 python scripts/evaluate.py --build   # tests outside the dataset (build the test sets once, needs internet)
 python scripts/record_mic.py live --name <you> --minutes 5     # live microphone speech
 python scripts/record_mic.py replay --n 300                     # the laptop plays dataset clips into its own mic

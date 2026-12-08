@@ -241,6 +241,7 @@ def test_collect_needs_code_and_consent():
 def test_feedback_records_source():
     """Feedback files are tagged mic / file, so train_playback.py never uses an uploaded file as a real replay."""
     import app as appmod
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
     import train_playback as TP
     c = appmod.app.test_client()
     old_code, old_dataset = appmod.ACCESS_CODE, appmod.DATASET

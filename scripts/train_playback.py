@@ -16,7 +16,7 @@ played, but not AI). Its threshold is calibrated on the REAL recordings (out-of-
 chosen and judged by the number that rule depends on: its accuracy per real recording
 ("mic accuracy" = mean of live voices accepted and replays caught, estimated nested).
 
-    python train_playback.py
+    python scripts/train_playback.py
 A model below the accuracy limit, or worse than the one in use, is saved as models/playback_candidate.pt
 and never replaces models/playback.pt.
 """
@@ -31,13 +31,14 @@ import numpy as np
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 
-from voxcheck import audio as A
-from voxcheck.augment import codec_and_noise, laptop_mic, phone_speaker, replay, room
-from voxcheck.data import MANIPULATIONS, list_audio
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from voxcheck import audio as A  # noqa: E402
+from voxcheck.augment import codec_and_noise, laptop_mic, phone_speaker, replay, room  # noqa: E402
+from voxcheck.data import MANIPULATIONS, list_audio  # noqa: E402
 # the torch-based modules (voxcheck.models, voxcheck.training) are imported inside cross_validate() and main():
 # the worker processes running make_examples() must not load torch (A.worker_pool)
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.join(ROOT, "models")
 CNN = (16, 32, 64, 128)
 

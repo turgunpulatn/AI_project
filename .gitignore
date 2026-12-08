@@ -4,7 +4,7 @@
 dataset/
 static/samples/human-*
 # voice clones of real people: keep local
-test_audio/unseen_fakes/
+tests/audio/unseen_fakes/
 
 # ---- downloaded tools: ffmpeg + cloudflared (~160 MB, see README) ----
 tools/
@@ -18,6 +18,6 @@ venv/
 .vscode/
 .idea/
 
-# ---- playback retrains that were not good enough (see train_playback.py) ----
+# ---- playback retrains that were not good enough (see scripts/train_playback.py) ----
 models/playback_candidate*
 results/playback_candidate.md

@@ -9,8 +9,8 @@ exactly as the app scores a file (window probabilities averaged).
     3. pick the model: lowest EER on uz / en / ru; within 0.005 of the best, a model at least 20% faster wins
     4. retrain the picked model on ALL data -> models/, write results/
 
-    python train.py            (~5 h on an RTX 4060, of which ~2.5 h fine-tuning XLS-R)
-    python train.py --quick    (5% of the data, 1 epoch, saves nothing: checks that the code runs)
+    python scripts/train.py            (~5 h on an RTX 4060, of which ~2.5 h fine-tuning XLS-R)
+    python scripts/train.py --quick    (5% of the data, 1 epoch, saves nothing: checks that the code runs)
 
 Every finished experiment's fold predictions are kept in dataset/processed/cv_<id>.pkl: after a crash or a sleeping
 laptop, running train.py again continues where it stopped (only for the same data, folds and settings).
@@ -31,13 +31,14 @@ import torch
 from sklearn.metrics import confusion_matrix, roc_curve
 from sklearn.model_selection import StratifiedGroupKFold
 
-from voxcheck import audio as A
-from voxcheck.data import ATTACK_NAMES, LANGS
-from voxcheck.models import count_params, embed, save_checkpoint, unload_encoders
-from voxcheck.training import (AMP, DEV, FeatureStore, classical_model, eer, metrics, per_recording, predict,
-                               train_cnn, train_mlp, train_xlsr)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from voxcheck import audio as A  # noqa: E402
+from voxcheck.data import ATTACK_NAMES, LANGS  # noqa: E402
+from voxcheck.models import count_params, embed, save_checkpoint, unload_encoders  # noqa: E402
+from voxcheck.training import (AMP, DEV, FeatureStore, classical_model, eer, metrics, per_recording,  # noqa: E402
+                               predict, train_cnn, train_mlp, train_xlsr)
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
 PROC = os.path.join(ROOT, "dataset", "processed")
 RESULTS, MODELS = os.path.join(ROOT, "results"), os.path.join(ROOT, "models")
 
