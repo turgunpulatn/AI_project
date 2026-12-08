@@ -330,7 +330,7 @@ img.fig{width:100%;border-radius:12px;border:1px solid var(--line);background:#f
           <span data-i18n="fb_q">Wrong?</span>
           <button class="btn ghost small" data-label="ai" data-i18n="fb_ai">It was AI</button>
           <button class="btn ghost small" data-label="human" data-i18n="fb_human">It was a human</button>
-          <label class="consent fbconsent"><input type="checkbox" id="fbConsent"> <span data-i18n="c_consent">I agree that my recordings are stored and used to train VoxCheck (IUT project, not published).</span></label>
+          <label class="consent fbconsent"><input type="checkbox" id="fbConsent"> <span data-i18n="c_consent">I agree that my recordings are stored and used to train and test VoxCheck (IUT project, not published).</span></label>
           <span id="fbStatus" class="small"></span>
         </div>
         <p class="note" data-i18n="disclaimer">A probability, not proof.</p>
@@ -349,7 +349,7 @@ img.fig{width:100%;border-radius:12px;border:1px solid var(--line);background:#f
       <div class="contrib" id="contrib">
         <label class="codefield hidden" id="codeRow"><span data-i18n="c_code">Team access code</span>
           <input type="text" id="accessCode" autocomplete="off" maxlength="64"></label>
-        <label class="consent"><input type="checkbox" id="consent"> <span data-i18n="c_consent">I agree that my recordings are stored and used to train VoxCheck (IUT project, not published).</span></label>
+        <label class="consent"><input type="checkbox" id="consent"> <span data-i18n="c_consent">I agree that my recordings are stored and used to train and test VoxCheck (IUT project, not published).</span></label>
       </div>
       <div class="prompt" id="sentence"></div>
       <button class="link" id="next" data-i18n="c_next">↻ another sentence</button>
@@ -601,26 +601,26 @@ const I18N = {
 
 const I18N_EXTRA = {
  en: {gate_title: "Enter the team access code", gate_sub: "You got it together with this link.", gate_btn: "Continue",
-      c_code: "Team access code", c_consent: "I agree that my recordings are stored and used to train VoxCheck (IUT project, not published).",
+      c_code: "Team access code", c_consent: "I agree that my recordings are stored and used to train and test VoxCheck (IUT project, not published).",
       err_code: "Wrong access code. Ask the project owner.", err_consent: "Tick the consent box first.",
       err_decode: "Can't read this file. Use wav, mp3, ogg, m4a or webm.",
-      err_speech: "Too little speech: need at least 2 s.", err_empty: "Empty recording. Check the microphone.",
+      err_speech: "Too little speech: need at least 2 s.", err_novoice: "No voice found.", err_empty: "Empty recording. Check the microphone.",
       err_big: "File too large (max 25 MB).", err_generic: "Server error. Try again.",
       srv_bad: "Server can't analyse audio: {e}. Restart: python app.py",
       srv_down: "Server not running. Start: python app.py"},
  uz: {gate_title: "Jamoa kirish kodini kiriting", gate_sub: "Kod sizga havola bilan birga yuborilgan.", gate_btn: "Davom etish",
-      c_code: "Jamoa kirish kodi", c_consent: "Yozuvlarim VoxCheck'ni o'qitish uchun saqlanishi va ishlatilishiga roziman (IUT loyihasi, e'lon qilinmaydi).",
+      c_code: "Jamoa kirish kodi", c_consent: "Yozuvlarim VoxCheck'ni o'qitish va sinash uchun saqlanishi va ishlatilishiga roziman (IUT loyihasi, e'lon qilinmaydi).",
       err_code: "Kirish kodi noto'g'ri. Loyiha egasidan so'rang.", err_consent: "Avval rozilik belgisini qo'ying.",
       err_decode: "Faylni o'qib bo'lmadi. wav, mp3, ogg, m4a yoki webm yuklang.",
-      err_speech: "Nutq kam: kamida 2 s kerak.", err_empty: "Yozuv bo'sh. Mikrofonni tekshiring.",
+      err_speech: "Nutq kam: kamida 2 s kerak.", err_novoice: "Ovoz topilmadi.", err_empty: "Yozuv bo'sh. Mikrofonni tekshiring.",
       err_big: "Fayl juda katta (maks. 25 MB).", err_generic: "Server xatosi. Qayta urinib ko'ring.",
       srv_bad: "Server audioni tahlil qila olmayapti: {e}. Qayta ishga tushiring: python app.py",
       srv_down: "Server ishlamayapti. Ishga tushiring: python app.py"},
  ru: {gate_title: "Введите код доступа команды", gate_sub: "Код прислали вместе с этой ссылкой.", gate_btn: "Продолжить",
-      c_code: "Код доступа команды", c_consent: "Я согласен(на), что мои записи хранятся и используются для обучения VoxCheck (проект IUT, не публикуются).",
+      c_code: "Код доступа команды", c_consent: "Я согласен(на), что мои записи хранятся и используются для обучения и проверки VoxCheck (проект IUT, не публикуются).",
       err_code: "Неверный код доступа. Спросите у владельца проекта.", err_consent: "Сначала отметьте согласие.",
       err_decode: "Не удалось прочитать файл. Подойдут wav, mp3, ogg, m4a, webm.",
-      err_speech: "Мало речи: нужно хотя бы 2 с.", err_empty: "Запись пустая. Проверьте микрофон.",
+      err_speech: "Мало речи: нужно хотя бы 2 с.", err_novoice: "Голос не найден.", err_empty: "Запись пустая. Проверьте микрофон.",
       err_big: "Файл слишком большой (макс. 25 МБ).", err_generic: "Ошибка на сервере. Попробуйте ещё раз.",
       srv_bad: "Сервер не может анализировать аудио: {e}. Перезапустите: python app.py",
       srv_down: "Сервер не запущен. Запустите: python app.py"},
@@ -630,6 +630,7 @@ function serverError(msg) {        // backend messages (English) -> translated k
   const m = String(msg || "");
   if (/could not read|could not process/i.test(m)) return "err_decode";
   if (/not enough speech/i.test(m)) return "err_speech";
+  if (/no voice/i.test(m)) return "err_novoice";
   if (/empty|no audio/i.test(m)) return "err_empty";
   if (/too large/i.test(m)) return "err_big";
   if (/model not loaded/i.test(m)) return "no_model";
@@ -1004,7 +1005,7 @@ $("save").onclick = async () => {
     $("cstatus").textContent = "✓ " + t("c_saved", {f: d.saved, n: d.count_for_speaker});
     $("cstatus").classList.remove("err");
     collected = null; $("player2").classList.add("hidden"); nextSentence(); loadStats();
-  } catch (e) { $("cstatus").textContent = e.message; $("cstatus").classList.add("err"); $("save").disabled = false; }
+  } catch (e) { const k = serverError(e.message); $("cstatus").textContent = k ? t(k) : e.message; $("cstatus").classList.add("err"); $("save").disabled = false; }
 };
 async function loadStats() {
   try {

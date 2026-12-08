@@ -32,7 +32,7 @@ RESULTS = os.path.join(ROOT, "results")
 SAMPLES = os.path.join(ROOT, "static", "samples")
 # When the app is shared over the internet (scripts/share.ps1) the team access code VOX_ACCESS_CODE is required.
 ACCESS_CODE = os.environ.get("VOX_ACCESS_CODE", "").strip()
-CONSENT_VERSION = "v1"                   # bump when the consent text on the page changes
+CONSENT_VERSION = "v2"                   # bump when the consent text on the page changes (v2: shorter, same meaning)
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
@@ -144,6 +144,8 @@ def save_recording(label, name, speaker):
             y = A.load_audio(path)
         if len(A.clean(y)) < A.MIN_SPEECH_S * A.SR:
             raise ValueError("Not enough speech in this recording.")
+        if A.voice_spread_db(y) < A.VOICE_MIN_DB:
+            raise ValueError("No voice found, only steady background sound.")
     except ValueError as e:
         return None, error(str(e), 400)
     os.makedirs(os.path.join(DATASET, label), exist_ok=True)

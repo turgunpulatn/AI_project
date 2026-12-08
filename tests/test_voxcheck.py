@@ -43,6 +43,21 @@ def test_short_and_silent_rejected():
             pass
 
 
+def test_no_voice_rejected():
+    """A recording of only steady background sound gets "No voice found", not a verdict on the noise."""
+    rng = np.random.default_rng(0)
+    t = np.arange(4 * A.SR) / A.SR
+    hiss = 0.003 * rng.standard_normal(len(t))                          # quiet room, -50 dBFS
+    hum = 0.05 + 0.01 * np.sin(2 * np.pi * 50 * t) + hiss               # DC offset + mains hum + hiss
+    for y in (hiss, hum):
+        try:
+            A.prepare(y.astype(np.float32))
+            raise AssertionError("should have raised")
+        except ValueError as e:
+            assert "No voice" in str(e), e
+    assert A.voice_spread_db(_tone(4)) >= A.VOICE_MIN_DB                # the speech-like test signal passes
+
+
 def test_clean_keeps_speech_once():
     """Silence removal keeps all the speech, and only once (short pauses used to make it repeat ~50 ms of audio)."""
     burst, pause = _tone(0.5), np.zeros(int(0.09 * A.SR), np.float32)
@@ -161,6 +176,9 @@ def test_app_endpoints():
     silent = c.post("/analyze", data={"audio": (io.BytesIO(_wav_bytes(np.zeros(A.SR * 3, np.float32))), "s.wav")},
                     content_type="multipart/form-data")
     assert silent.status_code in (400, 503)
+    hiss = (0.003 * np.random.default_rng(0).standard_normal(A.SR * 4)).astype(np.float32)
+    noise = c.post("/analyze", data={"audio": (io.BytesIO(_wav_bytes(hiss)), "n.wav")}, content_type="multipart/form-data")
+    assert noise.status_code == 503 or (noise.status_code == 400 and "No voice" in noise.get_json()["error"])
     assert c.post("/analyze").status_code in (400, 503)
     import glob
     temp_files = lambda: set(glob.glob(os.path.join(tempfile.gettempdir(), "vox_*")))

@@ -54,7 +54,7 @@ All of them use one small library, `voxcheck/`, so training and the app process 
 
 | Module | Responsibility |
 |---|---|
-| `audio.py` | decode any file → 16 kHz mono → remove silence → loudness −20 dBFS → 2 s windows (1 s step) → log-mel / linear spectrogram / 99 hand-crafted features |
+| `audio.py` | decode any file → 16 kHz mono → remove silence → loudness −20 dBFS → 2 s windows (1 s step) → log-mel / linear spectrogram / 99 hand-crafted features; for the app first: is there a voice at all? |
 | `augment.py` | channel simulation (training only): played from a phone or laptop speaker, room echo, laptop microphone (hiss + automatic gain), phone line, codecs, noise |
 | `data.py` | what a file name says: group (speaker / voice / sentence), language, attack type |
 | `models.py` | **VoxCNN** (ours, from scratch), the small MLP we train on top of a frozen encoder, the three frozen encoders, **VoxXLSR** (XLS-R fine-tuned with LoRA), saving / loading |
@@ -334,6 +334,12 @@ cross-validation can keep each person's clips together. Then retrain with `pytho
   recordings). It learned "live voice" from few people, laptops and rooms
   (79 recordings), so other people, rooms and phones will do worse. The fix is data: live and phone → mic recordings from many
   people, phones, distances and rooms; `train_playback.py` then recalibrates the threshold by itself.
+* A recording **without a voice** (only room hiss, hum or rumble) gets "No voice found" instead of a verdict. Before, it was
+  turned up to speech loudness and judged like a voice (a silent mic recording got "40% AI, uncertain"). The check
+  (`audio.voice_spread_db`): in the speech band 300–4000 Hz the loudest moments must be at least 6 dB above the pauses.
+  Every speech recording of the dataset and the outside tests gives 10.6 dB or more, steady noise less than 3.5 dB.
+  Noise that is not steady (typing, music) still gets a meaningless verdict. The check also found one FLEURS clip in the
+  dataset with no speech at all (`fl-en-s1249__6709647245562626320.wav`, labelled human).
 * A voice sent straight into a **virtual microphone** (software, no loudspeaker) is not "played from a device", so the mic rule
   cannot catch it; upload such audio as a file instead, where the voice model decides.
 * Unseen fake generators (e.g. ElevenLabs, new cloning models) may be harder; every new engine in `dataset/ai` helps.

@@ -18,6 +18,7 @@ WIN_S, HOP_S = 2.0, 1.0      # window fed to the model, step between windows
 N_MELS, N_FFT, HOP_LEN = 64, 512, 160      # 10 ms hop -> 201 frames per 2 s window
 MIN_SPEECH_S = 1.0
 MAX_AUDIO_S = 60.0
+VOICE_MIN_DB = 6.0           # voice_spread_db: every speech recording we have gives >= 10 dB, steady noise < 3.5 dB
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 log = logging.getLogger("voxcheck.audio")
@@ -104,6 +105,19 @@ def clean(y, top_db=35, target_dbfs=-20.0):
     return np.clip(y, -1.0, 1.0).astype(np.float32)
 
 
+def voice_spread_db(y):
+    """How much louder the loudest moments of a recording are than its pauses, in dB. A voice gives 10 dB or more,
+    steady background sound (room hiss, hum, rumble) less than 3.5 dB. Loudness of 32 ms frames in the speech band
+    300-4000 Hz (a DC offset, mains hum and fan rumble lie below it): the loudest 5% minus the quietest 10%.
+    Digital silence is left out, and a near-empty speech band (below about -80 dBFS) counts as silent."""
+    S = np.abs(librosa.stft(y, n_fft=512, hop_length=256, center=False)) ** 2
+    f = librosa.fft_frequencies(sr=SR, n_fft=512)
+    band = S[(f >= 300) & (f <= 4000)].sum(axis=0)
+    sound = librosa.feature.rms(y=y, frame_length=512, hop_length=256, center=False)[0] > 1e-4
+    db = 10 * np.log10(band[sound] + 1e-4)
+    return float(np.percentile(db, 95) - np.percentile(db, 10)) if len(db) else 0.0
+
+
 def windows(y):
     """Fixed 2 s windows with a 1 s step; a short clip is repeated to fill one window."""
     win, hop = int(WIN_S * SR), int(HOP_S * SR)
@@ -113,10 +127,12 @@ def windows(y):
 
 
 def prepare(y_raw):
-    """Raw audio -> cleaned windows. Raises ValueError when there is not enough speech."""
+    """Raw audio -> cleaned windows (for the app). Raises ValueError when there is not enough speech or no voice."""
     y = clean(y_raw)
     if len(y) < MIN_SPEECH_S * SR:
         raise ValueError("Not enough speech detected (need at least 1 second of voice).")
+    if voice_spread_db(y_raw) < VOICE_MIN_DB:       # else a silent recording is turned up and judged like a voice
+        raise ValueError("No voice found, only steady background sound.")
     return windows(y)
 
 
