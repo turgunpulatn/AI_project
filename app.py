@@ -218,8 +218,7 @@ def about():
         rows = [r for r in csv.DictReader(open(p, encoding="utf-8")) if r["status"] == "ok"]
         for lab, name in (("0", "human"), ("1", "ai")):
             rs = [r for r in rows if r["label"] == lab]
-            data[name] = {"files": len(rs), "groups": len({r["group"] for r in rs}),
-                          "minutes": round(sum(float(r["clean_s"] or 0) for r in rs) / 60, 1)}
+            data[name] = {"files": len(rs), "minutes": round(sum(float(r["clean_s"] or 0) for r in rs) / 60, 1)}
     return jsonify({"experiments": exps, "data": data,
                     "breakdown": read_json(os.path.join(RESULTS, "breakdown.json")),
                     "playback": read_json(os.path.join(ROOT, "models", "playback_meta.json")),

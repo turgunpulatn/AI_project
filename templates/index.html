@@ -375,7 +375,7 @@ img.fig{width:100%;border-radius:12px;border:1px solid var(--line);background:#f
 <section id="tab-about" class="hidden">
   <div class="panel"><div class="pbody">
     <h2 class="sec" data-i18n="a_pipe">Pipeline</h2>
-    <p class="sub" data-i18n="a_pipe_sub">Built by our team; reused parts are listed in the README.</p>
+    <p class="sub" data-i18n="a_pipe_sub">Reused parts are listed in the README.</p>
     <div class="pipe">
       <div class="step"><i>01</i><b data-i18n="s1">Data</b><span data-i18n="s1t"></span></div>
       <div class="step"><i>02</i><b data-i18n="s2">Cleaning</b><span data-i18n="s2t"></span></div>
@@ -387,6 +387,7 @@ img.fig{width:100%;border-radius:12px;border:1px solid var(--line);background:#f
   </div></div>
   <div class="panel"><div class="pbody">
     <h2 class="sec" data-i18n="a_data">Dataset</h2>
+    <p class="sub" data-i18n="a_data_sub"></p>
     <div class="stats" id="dstats"><span class="sub" data-i18n="no_data">No processed data yet.</span></div>
   </div></div>
   <div class="panel"><div class="pbody">
@@ -465,20 +466,20 @@ const I18N = {
   c_too_short: "Too short.", c_listen: "Listen back, then save.", c_saved: "Saved {f} — {n} recordings from this speaker.",
   c_say: "Say anything for 5 seconds.",
   k_hf: "human total", k_af: "AI total",
-  a_pipe: "Pipeline", a_pipe_sub: "Built by our team; reused parts are listed in the README.",
-  s1: "Data", s1t: "Human: Uzbek, English and Russian speech (FLEURS, LibriSpeech, our microphone recordings). AI: 5 TTS engines, voice cloning, 5 voice changers, AI played from a phone.",
-  s2: "Cleaning", s2t: "16 kHz mono, silence removal, loudness normalisation.",
-  s3: "Augmentation", s3t: "Phone and laptop speaker replay, laptop mic hiss and auto-gain, room echo, codecs and noise — on both classes.",
-  s4: "Features", s4t: "2 s windows → log-mel and linear spectrograms + features of frozen speech encoders (WavLM-Base+, XLS-R 300M, WavLM-Large).",
-  s5: "Model", s5t: "Our own 2 CNNs trained from scratch + our classifiers on 3 frozen encoders, weighted average; best of 23 experiments in grouped cross-validation.",
-  s6: "Decision", s6t: "Uploaded file: window scores averaged → AI probability and timeline. Microphone: AI only if the sound comes from a device (playback check, calibrated on our real recordings) and the voice model also says AI.",
-  a_data: "Dataset", no_data: "No processed data yet.",
-  k_hr: "human recordings", k_hg: "human groups", k_hm: "human minutes", k_ar: "AI recordings", k_ag: "AI groups", k_am: "AI minutes",
-  a_exp: "Experiments", a_exp_sub: "Same folds and metrics for every row; test voices were never heard in training. EER = equal error rate (lower is better).",
-  a_bd: "Where does the model work?", a_bd_sub: "Out-of-fold results per type of fake and per language.",
-  a_pb: "Playback detector", a_pb_sub: "Second model: a live voice into the mic vs. audio played from a phone or speaker.",
-  pb_on: "Enabled in the app.", pb_off: "Not enabled yet: not accurate enough on real recordings.",
-  pb_counts: "{r} real replays, {l} live recordings. Per real recording; it decides microphone input in the app.",
+  a_pipe: "Pipeline", a_pipe_sub: "Reused parts are listed in the README.",
+  s1: "Data", s1t: "Human: Uzbek, English and Russian speech. AI: TTS voices, voice cloning, voice changers.",
+  s2: "Cleaning", s2t: "16 kHz mono, silence removed, same loudness.",
+  s3: "Augmentation", s3t: "Extra copies through phone and laptop speakers, with echo and noise, for human and AI alike.",
+  s4: "Features", s4t: "2 s pieces → spectrograms and speech features.",
+  s5: "Model", s5t: "Our 2 CNNs + our classifiers on 3 pretrained speech models, combined. Best of 23 experiments.",
+  s6: "Decision", s6t: "File: average AI score. Microphone: AI only if played from a device and the voice sounds AI.",
+  a_data: "Dataset", no_data: "No processed data yet.", a_data_sub: "Used to train the current model.",
+  k_hm: "human minutes", k_am: "AI minutes",
+  a_exp: "Experiments", a_exp_sub: "EER = error rate, lower is better.",
+  a_bd: "Where does the model work?", a_bd_sub: "By type of fake and by language.",
+  a_pb: "Playback detector", a_pb_sub: "Second model: a live voice or sound played from a device?",
+  pb_on: "Used for microphone recordings.", pb_off: "Not used yet: not accurate enough.",
+  pb_counts: "{r} real replays, {l} live recordings.",
   pb_acc: "Accuracy", pb_live: "Live accepted", pb_caught: "Played caught", a_roc: "ROC curves (out-of-fold)", a_prep: "Preprocessing: before → after",
  },
  uz: {
@@ -523,20 +524,20 @@ const I18N = {
   c_too_short: "Juda qisqa.", c_listen: "Tinglab ko'ring, so'ng saqlang.", c_saved: "{f} saqlandi — bu odamdan {n} ta yozuv.",
   c_say: "5 soniya davomida istalgan narsani ayting.",
   k_hf: "inson, jami", k_af: "SI, jami",
-  a_pipe: "Jarayon", a_pipe_sub: "Jamoamiz tomonidan yaratilgan; qayta ishlatilgan qismlar README da ko'rsatilgan.",
-  s1: "Ma'lumotlar", s1t: "Inson: o'zbek, ingliz va rus nutqi (FLEURS, LibriSpeech, mikrofon yozuvlarimiz). SI: 5 ta TTS, ovoz klonlash, 5 xil ovoz o'zgartirgich, telefondan ijro etilgan SI.",
-  s2: "Tozalash", s2t: "16 kHz mono, sukunatni olib tashlash, ovoz balandligini tenglashtirish.",
-  s3: "Augmentatsiya", s3t: "Telefon va noutbuk karnayidan ijro, mikrofon shovqini va avto-kuchaytirish, xona aks-sadosi, kodeklar va shovqin — ikkala sinfga ham.",
-  s4: "Belgilar", s4t: "2 s oynalar → log-mel va chiziqli spektrogrammalar + muzlatilgan nutq enkoderlarining belgilari (WavLM-Base+, XLS-R 300M, WavLM-Large).",
-  s5: "Model", s5t: "Noldan o'qitilgan 2 ta o'z CNN imiz + 3 ta muzlatilgan enkoder ustidagi klassifikatorlarimiz, vaznli o'rtacha; guruhlangan kross-validatsiyada 23 ta tajribaning eng yaxshisi.",
-  s6: "Qaror", s6t: "Yuklangan fayl: oyna natijalari o'rtachalanadi → SI ehtimoli va vaqt chizig'i. Mikrofon: ovoz qurilmadan kelsa (haqiqiy yozuvlarimizda kalibrlangan qurilma tekshiruvi) va ovoz modeli ham SI desa, SI.",
-  a_data: "Ma'lumotlar", no_data: "Hali qayta ishlangan ma'lumot yo'q.",
-  k_hr: "inson yozuvlari", k_hg: "inson guruhlari", k_hm: "inson daqiqalari", k_ar: "SI yozuvlari", k_ag: "SI guruhlari", k_am: "SI daqiqalari",
-  a_exp: "Tajribalar", a_exp_sub: "Har bir qator uchun bir xil bo'linmalar va metrikalar; test ovozlari o'qitishda eshitilmagan. EER — teng xatolik darajasi (past bo'lsa, yaxshi).",
-  a_bd: "Model qayerda yaxshi ishlaydi?", a_bd_sub: "Soxtalik turi va til bo'yicha fold tashqarisidagi natijalar.",
-  a_pb: "Qurilma detektori", a_pb_sub: "Ikkinchi model: mikrofonga jonli ovoz va telefon yoki karnaydan ijro etilgan audio.",
-  pb_on: "Ilovada yoqilgan.", pb_off: "Hali yoqilmagan: haqiqiy yozuvlarda aniqligi yetarli emas.",
-  pb_counts: "{r} ta haqiqiy qayta ijro, {l} ta jonli yozuv. Har bir haqiqiy yozuv bo'yicha; ilovada mikrofon yozuvlari uchun u qaror qiladi.",
+  a_pipe: "Jarayon", a_pipe_sub: "Qayta ishlatilgan qismlar README da ko'rsatilgan.",
+  s1: "Ma'lumotlar", s1t: "Inson: o'zbek, ingliz va rus nutqi. SI: TTS ovozlari, ovoz klonlash, ovoz o'zgartirgichlar.",
+  s2: "Tozalash", s2t: "16 kHz mono, sukunat olib tashlanadi, ovoz balandligi tenglanadi.",
+  s3: "Augmentatsiya", s3t: "Telefon va noutbuk karnayidan ijro, aks-sado va shovqinli nusxalar, inson va SI uchun bir xil.",
+  s4: "Belgilar", s4t: "2 s bo'laklar → spektrogrammalar va nutq belgilari.",
+  s5: "Model", s5t: "2 ta o'z CNN imiz + 3 ta tayyor nutq modeli ustidagi klassifikatorlarimiz, birlashtirilgan. 23 ta tajribaning eng yaxshisi.",
+  s6: "Qaror", s6t: "Fayl: o'rtacha SI bahosi. Mikrofon: qurilmadan ijro etilsa va ovoz SI ga o'xshasa, SI.",
+  a_data: "Ma'lumotlar", no_data: "Hali qayta ishlangan ma'lumot yo'q.", a_data_sub: "Joriy modelni o'qitishda ishlatilgan.",
+  k_hm: "inson daqiqalari", k_am: "SI daqiqalari",
+  a_exp: "Tajribalar", a_exp_sub: "EER = xatolik darajasi, past bo'lsa yaxshi.",
+  a_bd: "Model qayerda yaxshi ishlaydi?", a_bd_sub: "Soxtalik turi va til bo'yicha.",
+  a_pb: "Qurilma detektori", a_pb_sub: "Ikkinchi model: jonli ovozmi yoki qurilmadan ijromi?",
+  pb_on: "Mikrofon yozuvlari uchun ishlatiladi.", pb_off: "Hali ishlatilmaydi: aniqligi yetarli emas.",
+  pb_counts: "{r} ta haqiqiy qayta ijro, {l} ta jonli yozuv.",
   pb_acc: "Aniqlik", pb_live: "Jonli qabul", pb_caught: "Ijro aniqlandi", a_roc: "ROC egri chiziqlari", a_prep: "Qayta ishlash: oldin → keyin",
  },
  ru: {
@@ -581,20 +582,20 @@ const I18N = {
   c_too_short: "Слишком коротко.", c_listen: "Прослушайте и сохраните.", c_saved: "Сохранено {f} — записей этого человека: {n}.",
   c_say: "Скажите что угодно в течение 5 секунд.",
   k_hf: "человек, всего", k_af: "ИИ, всего",
-  a_pipe: "Конвейер", a_pipe_sub: "Сделано нашей командой; заимствованные части перечислены в README.",
-  s1: "Данные", s1t: "Человек: речь на узбекском, английском и русском (FLEURS, LibriSpeech, наши записи с микрофона). ИИ: 5 TTS-движков, клонирование голоса, 5 типов изменителей голоса, ИИ с телефона.",
-  s2: "Очистка", s2t: "16 кГц моно, удаление тишины, нормализация громкости.",
-  s3: "Аугментация", s3t: "Воспроизведение через динамик телефона и ноутбука, шум и автоусиление микрофона, эхо комнаты, кодеки и шум — для обоих классов.",
-  s4: "Признаки", s4t: "Окна 2 с → лог-мел и линейная спектрограммы + признаки замороженных речевых энкодеров (WavLM-Base+, XLS-R 300M, WavLM-Large).",
-  s5: "Модель", s5t: "Две свои CNN с нуля + наши классификаторы на 3 замороженных энкодерах, взвешенное среднее; лучший из 23 экспериментов в групповой кросс-валидации.",
-  s6: "Решение", s6t: "Загруженный файл: оценки окон усредняются → вероятность ИИ и график. Микрофон: «ИИ» только если звук идёт из устройства (проверка воспроизведения, откалибрована на наших записях) и голосовая модель тоже говорит ИИ.",
-  a_data: "Датасет", no_data: "Обработанных данных пока нет.",
-  k_hr: "записи людей", k_hg: "группы людей", k_hm: "минуты людей", k_ar: "записи ИИ", k_ag: "группы ИИ", k_am: "минуты ИИ",
-  a_exp: "Эксперименты", a_exp_sub: "Одинаковые фолды и метрики для всех строк; тестовые голоса не встречались при обучении. EER — равный уровень ошибок (чем ниже, тем лучше).",
-  a_bd: "Где модель работает?", a_bd_sub: "Результаты вне фолда по типу подделки и языку.",
-  a_pb: "Детектор воспроизведения", a_pb_sub: "Вторая модель: живой голос в микрофон или звук с телефона/колонки.",
-  pb_on: "Включён в приложении.", pb_off: "Пока не включён: недостаточно точен на реальных записях.",
-  pb_counts: "Реальных воспроизведений: {r}, живых записей: {l}. По каждой реальной записи; в приложении он решает для записей с микрофона.",
+  a_pipe: "Конвейер", a_pipe_sub: "Заимствованные части перечислены в README.",
+  s1: "Данные", s1t: "Человек: речь на узбекском, английском и русском. ИИ: синтез речи, клонирование голоса, изменители голоса.",
+  s2: "Очистка", s2t: "16 кГц моно, без тишины, одинаковая громкость.",
+  s3: "Аугментация", s3t: "Копии через динамик телефона и ноутбука, с эхом и шумом, для людей и ИИ одинаково.",
+  s4: "Признаки", s4t: "Куски по 2 с → спектрограммы и речевые признаки.",
+  s5: "Модель", s5t: "2 наши CNN + наши классификаторы на 3 готовых речевых моделях, вместе. Лучший из 23 экспериментов.",
+  s6: "Решение", s6t: "Файл: средняя оценка ИИ. Микрофон: ИИ, только если звук с устройства и голос похож на ИИ.",
+  a_data: "Датасет", no_data: "Обработанных данных пока нет.", a_data_sub: "На них обучена текущая модель.",
+  k_hm: "минуты людей", k_am: "минуты ИИ",
+  a_exp: "Эксперименты", a_exp_sub: "EER — доля ошибок, чем ниже, тем лучше.",
+  a_bd: "Где модель работает?", a_bd_sub: "По типу подделки и языку.",
+  a_pb: "Детектор воспроизведения", a_pb_sub: "Вторая модель: живой голос или звук с устройства?",
+  pb_on: "Используется для записей с микрофона.", pb_off: "Пока не используется: недостаточно точен.",
+  pb_counts: "Реальных воспроизведений: {r}, живых записей: {l}.",
   pb_acc: "Точность", pb_live: "Живой принят", pb_caught: "Воспр. пойман", a_roc: "ROC-кривые (вне фолда)", a_prep: "Предобработка: до → после",
  },
 };
@@ -1020,18 +1021,16 @@ const esc = x => String(x).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", 
 async function loadAbout() {
   let d; try { d = await (await fetch("/about")).json(); } catch (e) { return; }
   if (d.data && d.data.human) {
-    $("dstats").innerHTML = [["k_hr", d.data.human.files], ["k_hg", d.data.human.groups], ["k_hm", d.data.human.minutes],
-      ["k_ar", d.data.ai.files], ["k_ag", d.data.ai.groups], ["k_am", d.data.ai.minutes]]
+    $("dstats").innerHTML = [["k_hf", d.data.human.files], ["k_hm", Math.round(d.data.human.minutes)],
+      ["k_af", d.data.ai.files], ["k_am", Math.round(d.data.ai.minutes)]]
       .map(([k, v]) => `<div class="stat"><b>${v}</b><span>${t(k)}</span></div>`).join("");
   }
   if (d.experiments.length) {
     const f = x => x === "" || isNaN(+x) ? "–" : (+x).toFixed(3);
-    $("exps").innerHTML = `<tr><th>#</th><th>Approach</th><th>What changed</th><th class="num">Acc</th><th class="num">F1</th>
-      <th class="num">ROC-AUC</th><th class="num">EER ↓</th><th class="num">ms / win</th></tr>` +
+    $("exps").innerHTML = `<tr><th>#</th><th>Approach</th><th class="num">Accuracy</th><th class="num">EER ↓</th></tr>` +
       d.experiments.map(r => `<tr class="${r.id === d.selected ? "sel" : ""}"><td>${esc(r.id)}${r.id === d.selected ? " ✔" : ""}</td>
-        <td>${esc(r.approach)}</td><td class="small">${esc(r.changed)}</td><td class="num">${f(r.acc)}</td><td class="num">${f(r.f1)}</td>
-        <td class="num">${f(r.auc)}</td><td class="num">${f(r.eer)}<span class="ebar" style="width:${Math.round(Math.min(+r.eer || 0, .6) * 80)}px"></span></td>
-        <td class="num">${esc(r.ms_per_window)}</td></tr>`).join("");
+        <td>${esc(r.approach.replace(/\s*\([^)]*\)/g, ""))}</td><td class="num">${f(r.acc)}</td>
+        <td class="num">${f(r.eer)}<span class="ebar" style="width:${Math.round(Math.min(+r.eer || 0, .6) * 80)}px"></span></td></tr>`).join("");
   } else $("exps").innerHTML = '<tr><td class="small">Run scripts/train.py to fill this table.</td></tr>';
   if (d.breakdown) {
     const pc = v => v === null || v === undefined || isNaN(v) ? "–" : (v * 100).toFixed(1) + "%";
@@ -1046,7 +1045,7 @@ async function loadAbout() {
     const pc = v => v === undefined ? "–" : (v * 100).toFixed(1) + "%";
     // per real microphone recording, with the calibrated threshold (nested estimate, train_playback.py)
     $("pbtbl").innerHTML = `<tr><th>Model</th><th class="num">${t("pb_acc")}</th><th class="num">${t("pb_live")}</th><th class="num">${t("pb_caught")}</th></tr>` +
-      Object.entries(d.playback.results).map(([n, r]) => `<tr class="${n === d.playback.approach ? "sel" : ""}"><td>${esc(n)}${n === d.playback.approach ? " ✔" : ""}</td>
+      Object.entries(d.playback.results).map(([n, r]) => `<tr class="${n === d.playback.approach ? "sel" : ""}"><td>${esc(n.replace(/\s*\([^)]*\)/g, ""))}${n === d.playback.approach ? " ✔" : ""}</td>
         <td class="num">${pc(r.mic_acc)}</td><td class="num">${pc(r.mic_live_ok)}</td><td class="num">${pc(r.mic_replay_caught)}</td></tr>`).join("");
     $("pbnote").textContent = t("pb_counts", {r: d.playback.n_real_replays, l: d.playback.n_live}) + " " + t(d.playback.enabled ? "pb_on" : "pb_off");
     $("pbcard").classList.remove("hidden");
