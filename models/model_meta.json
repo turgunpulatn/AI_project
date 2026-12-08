@@ -1,25 +1,25 @@
 {
   "id": "E20",
-  "approach": "Weighted ensemble 0.2 E10 + 0.3 E15 + 0.3 E16 + 0.1 E13 + 0.1 E21",
+  "approach": "Weighted ensemble 0.2 E10 + 0.1 E11 + 0.3 E15 + 0.3 E16 + 0.1 E13",
   "kind": "ens",
   "feat": "ens",
-  "acc": 0.9464074646520839,
-  "f1": 0.9440226848653153,
-  "auc": 0.9872919491429819,
-  "eer": 0.05253179354623838,
-  "eer_focus": 0.0402753677814542,
-  "eer_top": 0.05803092550824039,
-  "file": "voxcheck_model_0_mel.pt,voxcheck_model_1_xlsr.pt,voxcheck_model_2_wavlml.pt,voxcheck_model_3_lin.pt,voxcheck_model_4_wav.pt",
+  "acc": 0.9479113193077764,
+  "f1": 0.9455215083953952,
+  "auc": 0.9877064632749848,
+  "eer": 0.050637753936981764,
+  "eer_focus": 0.04035827126465269,
+  "eer_top": 0.05609251248077267,
+  "file": "voxcheck_model_0_mel.pt,voxcheck_model_1_wavlm.pt,voxcheck_model_2_xlsr.pt,voxcheck_model_3_wavlml.pt,voxcheck_model_4_lin.pt",
   "weights": [
     0.2,
-    0.3,
-    0.3,
     0.1,
+    0.3,
+    0.3,
     0.1
   ],
   "agg": "mean",
   "folds": 5,
-  "trained_on_windows": 115896,
-  "n_files": 19364,
-  "trained_at": "2026-12-08 04:24"
+  "trained_on_windows": 115678,
+  "n_files": 19363,
+  "trained_at": "2026-12-08 16:43"
 }

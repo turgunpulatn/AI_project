@@ -9,7 +9,7 @@ exactly as the app scores a file (window probabilities averaged).
     3. pick the model: lowest EER on uz / en / ru; within 0.005 of the best, a model at least 20% faster wins
     4. retrain the picked model on ALL data -> models/, write results/
 
-    python train.py            (~6 h on an RTX 4060, of which ~3 h fine-tuning XLS-R)
+    python train.py            (~5 h on an RTX 4060, of which ~2.5 h fine-tuning XLS-R)
     python train.py --quick    (5% of the data, 1 epoch, saves nothing: checks that the code runs)
 
 Every finished experiment's fold predictions are kept in dataset/processed/cv_<id>.pkl: after a crash or a sleeping
@@ -199,7 +199,8 @@ def cross_validate(D, feats, folds, epochs, resume=True):
             continue
         cache, key = os.path.join(PROC, f"cv_{eid}.pkl"), repr((exp, data_key))
         if resume and os.path.exists(cache):
-            saved = pickle.load(open(cache, "rb"))
+            with open(cache, "rb") as f:
+                saved = pickle.load(f)
             if saved["key"] == key:                        # finished in an earlier run on the same data
                 fold_p[eid] = saved["fold_p"]
                 res, oof[eid] = scorer(fold_p[eid])
@@ -217,7 +218,8 @@ def cross_validate(D, feats, folds, epochs, resume=True):
                          params=params, ms_per_window=ms, train_s=round(time.time() - t0, 1), **res))
         print_row(rows[-1])
         if resume:
-            pickle.dump({"key": key, "fold_p": fold_p[eid], "row": rows[-1]}, open(cache, "wb"))
+            with open(cache, "wb") as f:
+                pickle.dump({"key": key, "fold_p": fold_p[eid], "row": rows[-1]}, f)
 
     by_id = {r["id"]: r for r in rows}
     ensembles = [(e, m, c, None) for e, m, c in ENSEMBLES] + [WEIGHTED + ("weighted",)]
@@ -285,7 +287,8 @@ def write_results(rows, oof, best, why, D, k, tol):
            "| | pred Human | pred AI |", "|---|---|---|",
            f"| true Human | {cm[0, 0]} | {cm[0, 1]} |", f"| true AI | {cm[1, 0]} | {cm[1, 1]} |", "", "![ROC](roc_best.png)"]
     md += breakdown(yb, pb, rb, D)
-    open(os.path.join(RESULTS, "experiments.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
+    with open(os.path.join(RESULTS, "experiments.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(md) + "\n")
 
     import matplotlib
     matplotlib.use("Agg")
@@ -324,7 +327,8 @@ def breakdown(yb, pb, rb, D):
         ai = float((pred[a] == 1).mean()) if a.any() else None
         out["lang"].append({"key": str(lg), "n": int(m.sum()), "human_acc": hum, "ai_acc": ai})
         md.append(f"| {lg} | {int(m.sum())} | " + " | ".join("–" if v is None else f"{v:.1%}" for v in (hum, ai)) + " |")
-    json.dump(out, open(os.path.join(RESULTS, "breakdown.json"), "w"), indent=1)
+    with open(os.path.join(RESULTS, "breakdown.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, indent=1)
     return md
 
 
@@ -355,7 +359,8 @@ def train_final(best, rows, D, feats, epochs, k):
     meta = {key: best[key] for key in ("id", "approach", "kind", "feat", "acc", "f1", "auc", "eer", "eer_focus", "eer_top")}
     meta.update(file=",".join(files), weights=best.get("weights"), agg=agg, folds=k, trained_on_windows=len(D.y),
                 n_files=int(len(np.unique(D.file_id))), trained_at=time.strftime("%Y-%m-%d %H:%M"))
-    json.dump(meta, open(os.path.join(MODELS, "model_meta.json"), "w"), indent=2)
+    with open(os.path.join(MODELS, "model_meta.json"), "w", encoding="utf-8") as f:
+        json.dump(meta, f, indent=2)
     print(f"window aggregation: {agg}  (EER mean={best['eer']:.3f}, top-half={best['eer_top']:.3f})")
 
 

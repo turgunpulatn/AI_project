@@ -1,40 +1,45 @@
-windows=112962  files=19128  human=57776  ai=55186  device=cuda  5-fold grouped cross-validation
+windows=115678  files=19363  human=59905  ai=55773  device=cuda  5-fold grouped cross-validation
 
-E1   Baseline (majority class)                               acc=0.505 auc=0.500 EER=0.500  EER(uz/en/ru)=0.500  EER(real mic)=0.343
-E2   Logistic regression                                     acc=0.644 auc=0.684 EER=0.386  EER(uz/en/ru)=0.384  EER(real mic)=0.526
-E3   Random forest (old demo)                                acc=0.645 auc=0.741 EER=0.351  EER(uz/en/ru)=0.350  EER(real mic)=0.514
-E4   SVM (RBF)                                               acc=0.642 auc=0.711 EER=0.363  EER(uz/en/ru)=0.361  EER(real mic)=0.454
-E5   Random forest + augmentation                            acc=0.759 auc=0.854 EER=0.240  EER(uz/en/ru)=0.238  EER(real mic)=0.444
-  mel features (112962, 64, 201) on cuda:0
-E6   VoxCNN (own) - no augmentation                          acc=0.693 auc=0.786 EER=0.304  EER(uz/en/ru)=0.302  EER(real mic)=0.388
-E7   VoxCNN (own) - small + augmentation                     acc=0.853 auc=0.931 EER=0.148  EER(uz/en/ru)=0.144  EER(real mic)=0.381
-E8   VoxCNN (own) + augmentation                             acc=0.883 auc=0.952 EER=0.117  EER(uz/en/ru)=0.113  EER(real mic)=0.388
-E10  VoxCNN-wide (own) + augmentation                        acc=0.904 auc=0.964 EER=0.099  EER(uz/en/ru)=0.095  EER(real mic)=0.381
-  wavlm features (112962, 4608) on cuda:0
-E11  WavLM-Base+ (pretrained, frozen) + own MLP              acc=0.913 auc=0.969 EER=0.091  EER(uz/en/ru)=0.086  EER(real mic)=0.507
-  xlsr features (112962, 8192) on cuda:0
-E15  XLS-R 300M (pretrained, frozen, 128 languages) + own ML acc=0.942 auc=0.984 EER=0.060  EER(uz/en/ru)=0.054  EER(real mic)=0.388
-  wavlml features (112962, 8192) on cuda:0
-E16  WavLM-Large (pretrained, frozen) + own MLP              acc=0.943 auc=0.985 EER=0.059  EER(uz/en/ru)=0.053  EER(real mic)=0.398
-  lin features (112962, 64, 201) on cuda:0
-E13  VoxCNN-wide (own) on linear-frequency spectrogram + aug acc=0.895 auc=0.960 EER=0.106  EER(uz/en/ru)=0.102  EER(real mic)=0.349
-E9   Ensemble E5 + E10                                       acc=0.901 auc=0.963 EER=0.097  EER(uz/en/ru)=0.093  EER(real mic)=0.365
-E12  Ensemble E10 + E11                                      acc=0.931 auc=0.980 EER=0.068  EER(uz/en/ru)=0.063  EER(real mic)=0.405
-E14  Ensemble E10 + E13 + E11                                acc=0.931 auc=0.982 EER=0.067  EER(uz/en/ru)=0.062  EER(real mic)=0.365
-E17  Ensemble E10 + E15                                      acc=0.943 auc=0.985 EER=0.057  EER(uz/en/ru)=0.050  EER(real mic)=0.381
-E18  Ensemble E10 + E16                                      acc=0.944 auc=0.985 EER=0.056  EER(uz/en/ru)=0.050  EER(real mic)=0.395
-E19  Ensemble E10 + E11 + E15 + E16                          acc=0.949 auc=0.989 EER=0.049  EER(uz/en/ru)=0.042  EER(real mic)=0.352
-E20 nested weights per fold: ['0.1/0.1/0.3/0.3/0.2', '0.2/0.0/0.3/0.3/0.2', '0.2/0.1/0.3/0.3/0.1', '0.1/0.0/0.3/0.4/0.2', '0.2/0.0/0.3/0.3/0.2']
-E20  Weighted ensemble E10×0.2 + E15×0.3 + E16×0.3 + E13×0.2 acc=0.951 auc=0.989 EER=0.047  EER(uz/en/ru)=0.041  EER(real mic)=0.345
+E1   Baseline (majority class)                               acc=0.511 auc=0.500 EER=0.500  EER(uz/en/ru)=0.500  EER(real mic)=0.524
+E2   Logistic regression                                     acc=0.640 auc=0.702 EER=0.372  EER(uz/en/ru)=0.365  EER(real mic)=0.573
+E3   Random forest (old demo)                                acc=0.640 auc=0.745 EER=0.348  EER(uz/en/ru)=0.342  EER(real mic)=0.593
+E4   SVM (RBF)                                               acc=0.641 auc=0.724 EER=0.353  EER(uz/en/ru)=0.345  EER(real mic)=0.585
+E5   Random forest + augmentation                            acc=0.756 auc=0.849 EER=0.245  EER(uz/en/ru)=0.238  EER(real mic)=0.522
+  mel features (115678, 64, 201) on cuda:0
+E6   VoxCNN (own) - no augmentation                          acc=0.690 auc=0.788 EER=0.299  EER(uz/en/ru)=0.293  EER(real mic)=0.387
+E7   VoxCNN (own) - small + augmentation                     acc=0.853 auc=0.931 EER=0.148  EER(uz/en/ru)=0.140  EER(real mic)=0.411
+E8   VoxCNN (own) + augmentation                             acc=0.885 auc=0.950 EER=0.120  EER(uz/en/ru)=0.111  EER(real mic)=0.393
+E10  VoxCNN-wide (own) + augmentation                        acc=0.903 auc=0.963 EER=0.100  EER(uz/en/ru)=0.091  EER(real mic)=0.389
+  wavlm features (115678, 4608) on cuda:0
+E11  WavLM-Base+ (pretrained, frozen) + own MLP              acc=0.910 auc=0.966 EER=0.096  EER(uz/en/ru)=0.086  EER(real mic)=0.409
+  xlsr features (115678, 8192) on cuda:0
+E15  XLS-R 300M (pretrained, frozen, 128 languages) + own ML acc=0.941 auc=0.983 EER=0.063  EER(uz/en/ru)=0.051  EER(real mic)=0.361
+  wavlml features (115678, 8192) on cuda:0
+E16  WavLM-Large (pretrained, frozen) + own MLP              acc=0.940 auc=0.982 EER=0.064  EER(uz/en/ru)=0.053  EER(real mic)=0.322
+  lin features (115678, 64, 201) on cpu
+E13  VoxCNN-wide (own) on linear-frequency spectrogram + aug acc=0.893 auc=0.957 EER=0.112  EER(uz/en/ru)=0.102  EER(real mic)=0.331
+E21  XLS-R 300M fine-tuned (LoRA, first 16 layers) + own hea acc=0.907 auc=0.971 EER=0.091  EER(uz/en/ru)=0.081  EER(real mic)=0.363
+E9   Ensemble E5 + E10                                       acc=0.898 auc=0.959 EER=0.101  EER(uz/en/ru)=0.091  EER(real mic)=0.373
+E12  Ensemble E10 + E11                                      acc=0.929 auc=0.978 EER=0.073  EER(uz/en/ru)=0.062  EER(real mic)=0.397
+E14  Ensemble E10 + E13 + E11                                acc=0.927 auc=0.979 EER=0.071  EER(uz/en/ru)=0.061  EER(real mic)=0.311
+E17  Ensemble E10 + E15                                      acc=0.942 auc=0.984 EER=0.060  EER(uz/en/ru)=0.050  EER(real mic)=0.331
+E18  Ensemble E10 + E16                                      acc=0.942 auc=0.983 EER=0.061  EER(uz/en/ru)=0.050  EER(real mic)=0.353
+E19  Ensemble E10 + E11 + E15 + E16                          acc=0.946 auc=0.987 EER=0.053  EER(uz/en/ru)=0.041  EER(real mic)=0.349
+E22  Ensemble E10 + E21                                      acc=0.926 auc=0.977 EER=0.075  EER(uz/en/ru)=0.064  EER(real mic)=0.363
+E23  Ensemble E10 + E11 + E15 + E16 + E21                    acc=0.947 auc=0.987 EER=0.053  EER(uz/en/ru)=0.042  EER(real mic)=0.355
+E20 nested weights per fold: ['0.2/0.1/0.3/0.3/0.1/0.0', '0.1/0.0/0.3/0.3/0.2/0.1', '0.2/0.0/0.3/0.3/0.1/0.1', '0.2/0.1/0.3/0.3/0.1/0.0', '0.2/0.1/0.3/0.3/0.1/0.0']
+E20  Weighted ensemble 0.2 E10 + 0.1 E11 + 0.3 E15 + 0.3 E16 acc=0.948 auc=0.988 EER=0.051  EER(uz/en/ru)=0.040  EER(real mic)=0.329
 
-Selected: E20 Weighted ensemble E10×0.2 + E15×0.3 + E16×0.3 + E13×0.2  (lowest EER on uz/en/ru = 0.041)
+Selected: E20 Weighted ensemble 0.2 E10 + 0.1 E11 + 0.3 E15 + 0.3 E16 + 0.1 E13  (lowest EER on uz/en/ru = 0.040)
 Retraining selected model on all data ...
-  mel features (112962, 64, 201) on cuda:0
+  mel features (115678, 64, 201) on cpu
+  wavlm features (115678, 4608) on cuda:0
+  xlsr features (115678, 8192) on cuda:0
+  wavlml features (115678, 8192) on cuda:0
+  lin features (115678, 64, 201) on cpu
 Saved -> models/voxcheck_model_0_mel.pt
-  xlsr features (112962, 8192) on cuda:0
-Saved -> models/voxcheck_model_1_xlsr.pt
-  wavlml features (112962, 8192) on cuda:0
-Saved -> models/voxcheck_model_2_wavlml.pt
-  lin features (112962, 64, 201) on cuda:0
-Saved -> models/voxcheck_model_3_lin.pt
-window aggregation: mean  (EER mean=0.047, top-half=0.051)
+Saved -> models/voxcheck_model_1_wavlm.pt
+Saved -> models/voxcheck_model_2_xlsr.pt
+Saved -> models/voxcheck_model_3_wavlml.pt
+Saved -> models/voxcheck_model_4_lin.pt
+window aggregation: mean  (EER mean=0.051, top-half=0.056)

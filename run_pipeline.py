@@ -4,7 +4,7 @@
   python run_pipeline.py --skip-data  # only features + training (reuse dataset/ as it is, e.g. after new recordings)
 
 Every step can be re-run: the data steps skip files that already exist. These are exactly the settings
-of the model in models/. Times on an RTX 4060: features ~40 min, training ~6 h (3 h of it fine-tuning XLS-R), playback detector ~10 min.
+of the model in models/. Times on an RTX 4060: features ~40 min, training ~5 h (2.5 h of it fine-tuning XLS-R), playback detector ~10 min.
 """
 import os
 import subprocess

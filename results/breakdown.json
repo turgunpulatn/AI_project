@@ -4,55 +4,55 @@
    "key": "human",
    "name": "Real human",
    "n": 30375,
-   "acc": 0.9650041152263374
+   "acc": 0.9678683127572016
   },
   {
    "key": "edge",
    "name": "Neural TTS (Microsoft)",
    "n": 9675,
-   "acc": 0.9816020671834625
+   "acc": 0.9805684754521964
   },
   {
    "key": "feedback",
    "name": "User-reported mistakes",
    "n": 399,
-   "acc": 0.21804511278195488
+   "acc": 0.19298245614035087
   },
   {
    "key": "gtts",
    "name": "Neural TTS (Google)",
    "n": 1500,
-   "acc": 0.8786666666666667
+   "acc": 0.8966666666666666
   },
   {
    "key": "other",
    "name": "Other AI",
    "n": 34,
-   "acc": 0.08823529411764706
+   "acc": 0.058823529411764705
   },
   {
    "key": "piper",
    "name": "Neural TTS (Piper / VITS)",
-   "n": 3780,
-   "acc": 0.9105820105820106
+   "n": 3777,
+   "acc": 0.9136881122584062
   },
   {
    "key": "replay",
    "name": "AI played through a real speaker",
    "n": 126,
-   "acc": 0.35714285714285715
+   "acc": 0.373015873015873
   },
   {
    "key": "sapi",
    "name": "Classic TTS (Windows SAPI)",
    "n": 180,
-   "acc": 0.9333333333333333
+   "acc": 0.9222222222222223
   },
   {
    "key": "vcclassic",
    "name": "Voice changer: speed+pitch",
    "n": 1675,
-   "acc": 0.8017910447761194
+   "acc": 0.7988059701492537
   },
   {
    "key": "vcgender",
@@ -64,7 +64,7 @@
    "key": "vcpitch",
    "name": "Voice changer: pitch shift",
    "n": 3118,
-   "acc": 0.9820397690827454
+   "acc": 0.9797947402180885
   },
   {
    "key": "vcrobot",
@@ -76,7 +76,7 @@
    "key": "vocoder",
    "name": "Vocoder resynthesis",
    "n": 2173,
-   "acc": 0.9438564196962724
+   "acc": 0.9479981592268752
   },
   {
    "key": "voicelab",
@@ -88,33 +88,33 @@
    "key": "xtts",
    "name": "Voice cloning (XTTS-v2)",
    "n": 2619,
-   "acc": 0.9022527682321497
+   "acc": 0.8976708667430316
   }
  ],
  "lang": [
   {
    "key": "en",
-   "n": 23112,
-   "human_acc": 0.9505010366275052,
-   "ai_acc": 0.949115811373093
+   "n": 23109,
+   "human_acc": 0.9520559778852798,
+   "ai_acc": 0.9498829445937744
   },
   {
    "key": "ru",
    "n": 18295,
-   "human_acc": 0.9849772912542215,
-   "ai_acc": 0.9085290482076638
+   "human_acc": 0.9863747525328985,
+   "ai_acc": 0.9101771734651833
   },
   {
    "key": "team",
    "n": 2188,
-   "human_acc": 0.8121859296482412,
-   "ai_acc": 0.39093959731543626
+   "human_acc": 0.8454773869346733,
+   "ai_acc": 0.3674496644295302
   },
   {
    "key": "uz",
    "n": 15853,
-   "human_acc": 0.9928074245939675,
-   "ai_acc": 0.9607355177657957
+   "human_acc": 0.9932714617169374,
+   "ai_acc": 0.9596294760127195
   }
  ]
 }
