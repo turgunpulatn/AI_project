@@ -74,6 +74,16 @@ def save_wav(path, y, sr=SR):
     sf.write(path, np.clip(y, -1, 1), sr, subtype="PCM_16")
 
 
+def worker_pool(n):
+    """n processes for per-file work (features, fakes). A worker handles one file at a time, so its math library
+    gets ONE thread: by default each worker starts a thread per CPU core and reserves ~1.5 GB of memory for them,
+    and 22 such workers needed more memory than Windows could give (WinError 1455). The scripts that use this
+    import torch only inside their main process for the same reason (+0.7 GB per worker)."""
+    from concurrent.futures import ProcessPoolExecutor
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"            # read by numpy when a new worker process starts
+    return ProcessPoolExecutor(n)
+
+
 # ------------------------------------------------------------------ cleaning and windows
 def clean(y, top_db=35, target_dbfs=-20.0):
     """Remove DC and silence, normalise loudness. Returns an EMPTY array for (near) digital silence."""

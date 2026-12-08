@@ -19,7 +19,6 @@ import subprocess
 import sys
 import tempfile
 import zlib
-from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
@@ -116,7 +115,7 @@ def main():
     print(f"{len(files)} human files, {n_fakes} fakes exist, faking {len(jobs)} more "
           f"(target {a.fraction:.0%}), {a.workers} workers")
     stats, errs = {}, []
-    with ProcessPoolExecutor(a.workers) as ex:
+    with A.worker_pool(a.workers) as ex:
         for i, (att, err) in enumerate(ex.map(job, jobs, chunksize=8), 1):
             stats[att] = stats.get(att, 0) + (err is None)
             if err:

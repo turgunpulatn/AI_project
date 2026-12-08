@@ -20,7 +20,6 @@ import csv
 import os
 import sys
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
@@ -29,7 +28,6 @@ sys.path.insert(0, ROOT)
 from voxcheck import audio as A  # noqa: E402
 from voxcheck.augment import augment, replay  # noqa: E402
 from voxcheck.data import ATTACK_NAMES, attack_of, group_of, lang_of, list_audio, supported  # noqa: E402
-from voxcheck.models import ENCODERS, embed, load_encoder  # noqa: E402
 
 PROC = os.path.join(ROOT, "dataset", "processed")
 LABELS = {"human": 0, "ai": 1}
@@ -107,6 +105,7 @@ class RawWriter:
 
 
 def main():
+    from voxcheck.models import ENCODERS, embed, load_encoder   # only here: the worker processes must not load torch
     ap = argparse.ArgumentParser()
     ap.add_argument("--aug", type=int, default=2, help="augmented copies per file")
     ap.add_argument("--max-windows", type=int, default=2, help="max 2 s windows per recording version")
@@ -136,7 +135,7 @@ def main():
             wav_buf.clear()
 
     hc, y, groups, langs, attacks, files, augs, manifest = [], [], [], [], [], [], [], []
-    with ProcessPoolExecutor(a.workers) as ex:
+    with A.worker_pool(a.workers) as ex:
         for s in range(0, len(jobs), 400):      # submit in blocks: results never pile up in RAM
             for path, label, file_id, out in ex.map(process, jobs[s:s + 400], chunksize=4):
                 g, lang, att = metas[file_id]

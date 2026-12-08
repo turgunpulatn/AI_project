@@ -26,7 +26,6 @@ import os
 import random
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from sklearn.metrics import roc_auc_score
@@ -35,8 +34,8 @@ from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 from voxcheck import audio as A
 from voxcheck.augment import codec_and_noise, laptop_mic, phone_speaker, replay, room
 from voxcheck.data import MANIPULATIONS, list_audio
-from voxcheck.models import embed, save_checkpoint
-from voxcheck.training import eer, predict, to_tensor, train_cnn, train_mlp
+# the torch-based modules (voxcheck.models, voxcheck.training) are imported inside cross_validate() and main():
+# the worker processes running make_examples() must not load torch (A.worker_pool)
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.join(ROOT, "models")
@@ -114,6 +113,8 @@ def pick_files(n_sample):
 
 
 def cross_validate(W, Y, K, G, epochs):
+    from voxcheck.models import embed
+    from voxcheck.training import eer, predict, to_tensor, train_cnn, train_mlp
     mel = to_tensor(np.stack([A.logmel(w.astype(np.float32)).astype(np.float16) for w in W]))
     emb = to_tensor(embed(W.astype(np.float32), "wavlm"))
     folds = list(StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=1).split(W, Y, G))
@@ -165,6 +166,8 @@ def calibrate_mic(p, y, kind, files):
 
 
 def main():
+    from voxcheck.models import save_checkpoint
+    from voxcheck.training import train_cnn, train_mlp
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Cyrillic text: never crash on a cp1251 console
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=int, default=2500, help="recordings sampled from the big dataset for simulation")
@@ -180,7 +183,7 @@ def main():
     jobs = ([(f, "real_replay", i) for i, f in enumerate(real)] + [(f, "live", 10_000 + i) for i, f in enumerate(live)]
             + [(f, "sim", 20_000 + i) for i, f in enumerate(sample)])
     W, Y, K, G, F = [], [], [], [], []
-    with ProcessPoolExecutor(a.workers) as ex:
+    with A.worker_pool(a.workers) as ex:
         for i, (path, examples) in enumerate(ex.map(make_examples, jobs, chunksize=4), 1):
             name = os.path.basename(path)
             group = "live:" + name if name.startswith("me-") else name.split("__")[0]   # each live take = own group
