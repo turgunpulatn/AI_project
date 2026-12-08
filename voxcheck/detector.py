@@ -7,9 +7,10 @@ models/playback.pt is the optional "played from a device" detector.
 
     uploaded file:     audio -> 2 s windows -> every member scores every window -> (weighted) average
                        -> one score per recording: mean of the windows ("agg": "mean") or of the most AI-like half ("top")
-    microphone input:  the playback detector decides ("played from a device" = fake), with the threshold calibrated
-                       on real microphone recordings (models/playback_meta.json, train_playback.py). On live mic
-                       audio the voice model does not work; the playback detector does (results/playback.md).
+    microphone input:  AI only if the playback detector says "played from a device" (threshold calibrated on real
+                       microphone recordings: models/playback_meta.json, train_playback.py) AND the voice score above
+                       says AI; score = the smaller of the two. A real person's video played from a phone is played,
+                       but not AI.
 """
 import json
 import os

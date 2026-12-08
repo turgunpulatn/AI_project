@@ -15,7 +15,7 @@ python app.py
 Open http://127.0.0.1:5000: record from the microphone, upload a file or try a sample.
 * The app only **loads** the trained models in `models/`; it never trains. On start it runs one sample through the whole
   pipeline and prints `Self-test: OK`.
-* GPU: ~0.4 s per 5 s clip; CPU only: a few seconds. The **first start downloads** the two pretrained encoders it uses (~2.5 GB) from Hugging Face once.
+* GPU: ~0.15 s per 5 s clip; CPU only: a few seconds. The **first start downloads** the two pretrained encoders it uses (~2.5 GB) from Hugging Face once.
 * **ffmpeg** is not in the repo: `winget install Gyan.FFmpeg`, or put `ffmpeg.exe` and `ffplay.exe` into `tools/ffmpeg/`.
   Without it, microphone recordings and wav / mp3 / ogg / flac still work.
 * If port 5000 is taken (e.g. an older VoxCheck window), the app says which process to stop; `python app.py --port 5050` uses another port.
@@ -110,7 +110,7 @@ E21 adapts the encoder itself: every linear layer in its first 16 transformer la
 Honest result: alone it is **worse** than the frozen XLS-R with our MLP (uz / en / ru EER 0.081 vs 0.053, worse in all 5 folds).
 Probably with ~2,800 AI voice groups, adapting 16 layers fits the training voices more than the fake artefacts, while frozen
 features from 4 layers generalise better. Its mistakes still differ a little from the others, so E20 gives it weight 0.1
-(without it E20 would have 0.0406 instead of 0.0399 on uz / en / ru: a small gain).
+(without it, the same nested weight search gives 0.0413 instead of 0.0403 on uz / en / ru: a small gain).
 
 **What mattered most** (same folds, EER):
 * Augmentation: our CNN 0.313 → 0.124 (E6 → E8).
@@ -131,7 +131,7 @@ simulated speaker into a laptop mic.
 | Unseen: MMS-TTS caught (new engine, uz / ru / en) | **100%** | 80.0% |
 | Unseen: new Piper voices caught (ru / en) | **100%** | 79.3% |
 | Unseen: EER | **0.000** | 0.060 |
-| Holdout: accuracy (336 clips) | **100%** | 100% |
+| Holdout: accuracy (336 clips) | **100%** | 99.4% |
 
 On clean audio the model generalises to new people, voices and engines. Through a phone it is harder: the first E19 (before the
 bigger data) had EER 0.103 there, later models 0.071 and 0.064, the current E20 0.060 (accuracy 88.8% vs 86.2% for the previous
@@ -207,10 +207,25 @@ played from a phone, which blurs the cue the model uses for replays.
 not adopted because the gain was within seed noise (~0.002 EER): longer MLP training, one MLP on both encoders' features,
 averaging two CNN seeds, and for the playback detector a second seed or adding a linear-spectrogram CNN.
 
+**Code check (December 2026).** We re-read all the code and fixed what was wrong:
+* **Silence removal repeated audio.** Around a pause shorter than 100 ms the 50 ms margins of the two speech parts
+  overlapped and both were kept, so 2.7% of all audio (in 84% of the files) was a repeated piece of 10–100 ms. Fixed in
+  `audio.clean` (a mask instead of cut-and-join). The current models were trained before the fix. With it they give the same
+  results on the unseen voices; 1 of 168 holdout replays (50.6% → 49.3%) and 3 of 350 real mic recordings changed their
+  answer. The next retraining uses the fixed version everywhere.
+* **The speed column was wrong.** The GPU time was read before the GPU had finished (its work runs asynchronously: the
+  same CNN once measured 7.0 and 2.4 ms), and the frozen encoders' times were guesses (25 / 70 / 70 ms; measured: 11 / 10 /
+  17 ms). Now every model is timed the same way (one 2 s window on the GPU, encoder included). The selection did not
+  change: E19 takes 38 ms vs 44 ms for E20, 13% faster, not the 20% the rule asks for.
+* **Fine-tuning ran a useless backward pass** through XLS-R's frozen CNN front-end (transformers makes the input require
+  a gradient unless the front-end is frozen explicitly). Same gradients, now 25% faster and 1 GB less GPU memory.
+* Smaller: `transformers` was missing from `requirements.txt`; an empty upload left a temporary file behind; a speaker
+  name with `___` broke the `<group>__<id>` file names.
+
 ### Playback detector ("is the voice coming from a speaker?")
 A second model (`train_playback.py`, `results/playback.md`), trained on 87 real replays recorded with a microphone
-(50 of them AI voices played from a phone into the app), 79 live recordings and 2,500 simulated replays. It decides **microphone
-input** in the app (see above): "played from a device" when its score is at least the threshold calibrated on the real recordings
+(50 of them AI voices played from a phone into the app), 79 live recordings and 2,500 simulated replays. It is one half of the
+**microphone rule** in the app (see above): "played from a device" when its score is at least the threshold calibrated on the real recordings
 (now 0.24; the page shows it rescaled so the threshold is 50%). Per real recording, nested (threshold fitted on 4/5, tested on 1/5):
 
 | Model | Accuracy | Live voice accepted | Played from a device caught |
@@ -230,8 +245,8 @@ Counts are the recordings behind the current model (uz / en / ru; `results/data_
 | Class | Source | How | Files |
 |---|---|---|---|
 | Human | **Google FLEURS** (CC-BY-4.0), uz / ru / en | `import_human.py`, balanced over sentences, 2–25 s | 8,560 |
-| Human | **LibriSpeech dev-clean** (CC-BY-4.0), 40 speakers | `import_human.py` | 1,002 |
-| Human | **Team microphone recordings** and real speaker replays of human voices | app → *Collect data*, `record_mic.py` | 74 |
+| Human | **LibriSpeech dev-clean** (CC-BY-4.0), 40 speakers | `import_human.py` | 997 |
+| Human | **Team and classmates' microphone recordings**, real speaker replays of human voices, "wrong answer" corrections | app → *Collect data*, `record_mic.py` | 248 |
 | AI | Microsoft Edge neural TTS, 62 voices (incl. multilingual and tr / az / kk voices reading ru / uz) | `generate_ai.py --engine edge / edge-extra` | 3,225 |
 | AI | Piper (VITS) offline TTS, 12 voices + 17 neighbouring-language identities (6 voices kept out for testing) | `--engine piper / piper-cross` | 1,260 |
 | AI | Google TTS | `--engine gtts` | 500 |
@@ -239,8 +254,9 @@ Counts are the recordings behind the current model (uz / en / ru; `results/data_
 | AI | **XTTS-v2 voice cloning** of real FLEURS / LibriSpeech speakers | `--engine xtts` | 873 |
 | AI | **Voice changers**: pitch shift, formant / gender, speed + pitch, robot | `make_fakes.py` (ffmpeg rubberband) | 2,799 |
 | AI | Vocoder resynthesis (Griffin-Lim) | `make_fakes.py` | 719 |
-| AI | **AI played from a phone or speaker into the laptop mic**, and "wrong answer" corrections | app, `record_mic.py replay` | 34 |
-| | **Total** | | **9,647 human (24.6 h after cleaning) / 9,481 AI (21.1 h)** |
+| AI | Voices made on an online TTS site (en / ru) | made by the team on the site | 42 |
+| AI | **AI played from a phone or speaker into the laptop mic**, and "wrong answer" corrections | app, `record_mic.py replay` | 81 |
+| | **Total** | | **9,805 human (25.3 h after cleaning) / 9,559 AI (21.3 h)** |
 
 File names carry the metadata: `<group>__<rest>.wav`, e.g. `fl-uz-s1591__…wav` = human, Uzbek, FLEURS sentence 1591
 (details in `voxcheck/data.py`).
@@ -252,7 +268,7 @@ File names carry the metadata: `<group>__<rest>.wav`, e.g. `fl-uz-s1591__…wav`
 #   LibriSpeech dev-clean.tar.gz                         https://www.openslr.org/12
 #   FLEURS data/<lang>/audio/dev.tar.gz + dev.tsv        https://huggingface.co/datasets/google/fleurs
 python run_pipeline.py               # everything: data, features, training (data steps skip existing files)
-python run_pipeline.py --skip-data   # after new recordings: features (~35 min) + training (~3 h) on an RTX 4060
+python run_pipeline.py --skip-data   # after new recordings: features (~40 min) + training (~6 h) on an RTX 4060
 python train.py --quick              # 5% of the data, 1 epoch, saves nothing: checks the code in a few minutes
 python scripts/evaluate.py --build   # tests outside the dataset (build the test sets once, needs internet)
 python scripts/record_mic.py live --name <you> --minutes 5     # live microphone speech
@@ -293,8 +309,9 @@ cross-validation can keep each person's clips together. Then retrain with `pytho
 
 ## Limitations and next steps
 
-* **Real microphones are the weak spot.** The voice model does not work on live mic audio, so mic input is judged by the
-  playback detector (about 87% per recording). It learned "live voice" from few people, laptops and rooms
+* **Real microphones are the weak spot.** On live mic audio the voice model alone is weak, so mic input also needs the
+  playback detector (AI = played from a device AND the voice model says AI; the detector alone is right on about 87% of real
+  recordings). It learned "live voice" from few people, laptops and rooms
   (79 recordings), so other people, rooms and phones will do worse. The fix is data: live and phone → mic recordings from many
   people, phones, distances and rooms; `train_playback.py` then recalibrates the threshold by itself.
 * A voice sent straight into a **virtual microphone** (software, no loudspeaker) is not "played from a device", so the mic rule
@@ -302,7 +319,7 @@ cross-validation can keep each person's clips together. Then retrain with `pytho
 * Unseen fake generators (e.g. ElevenLabs, new cloning models) may be harder; every new engine in `dataset/ai` helps.
   Speed + pitch voice changers are the weakest attack type (82% caught).
 * Fine-tuning the encoder (E21, LoRA) did not beat the frozen encoder on our data. More epochs or other learning rates might,
-  but each try costs ~3 h of GPU time; more real data (many voices, phones, rooms) is the surer lever.
+  but each try costs ~2.5 h of GPU time; more real data (many voices, phones, rooms) is the surer lever.
 * FLEURS has no speaker ids, so human FLEURS clips are grouped by sentence and one speaker can appear in two folds (slightly
   optimistic for the human class). LibriSpeech is split by speaker.
 * Voice-changer and vocoder fakes are labelled AI: right for anti-fraud (the voice is not the caller's real voice), but they are

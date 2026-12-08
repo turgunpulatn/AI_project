@@ -71,9 +71,13 @@ class Upload:
         ext = os.path.splitext(f.filename)[1].lower()
         fd, self.path = tempfile.mkstemp(suffix=ext if re.fullmatch(r"\.[a-z0-9]{1,5}", ext) else ".bin", prefix="vox_")
         os.close(fd)
-        f.save(self.path)
-        if os.path.getsize(self.path) == 0:
-            raise ValueError("Uploaded file is empty.")
+        try:
+            f.save(self.path)
+            if os.path.getsize(self.path) == 0:
+                raise ValueError("Uploaded file is empty.")
+        except BaseException:            # __exit__ does not run when __enter__ fails: delete the file here
+            self.__exit__()
+            raise
         return self.path
 
     def __exit__(self, *exc):
@@ -163,7 +167,8 @@ def count_files(pattern):
 @app.route("/collect", methods=["POST"])
 def collect():
     """Collect data tab: a labelled recording by a named team member."""
-    speaker = re.sub(r"[^\w-]", "", request.form.get("speaker", "").strip().lower().replace(" ", "-")).replace("__", "_")[:30]
+    speaker = re.sub(r"[^\w-]", "", request.form.get("speaker", "").strip().lower().replace(" ", "-"))
+    speaker = re.sub(r"_+", "_", speaker)[:30].strip("_")     # "__" separates group and id in file names
     if not speaker:
         return error("Enter a speaker name first.", 400)
     saved, err = save_recording(request.form.get("label", "human"), f"me-{speaker}__{uuid.uuid4().hex[:8]}", speaker)

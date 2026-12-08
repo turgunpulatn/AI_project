@@ -11,4 +11,4 @@ First three columns per 2 s window; the last three per REAL recording with the c
 
 Selected: **P1 VoxCNN (own) on log-mel**. Mic accuracy 86.9%: at least 75%, so the detector is **enabled** in the app.
 
-**Rule for microphone input in the app.** On live microphone audio the main voice model does not work (it learned clean digital fakes), so a recording made with the microphone is judged by this detector: "played from a device" when its score is at least **0.24** (calibrated on the real recordings). Nested estimate on 79 live and 87 replayed recordings: live voice accepted **86.8%**, played from a device caught **87.0%**.
+**Rule for microphone input in the app.** A recording made with the microphone counts as AI only if this detector says "played from a device" (score at least **0.24**, calibrated on the real recordings) AND the voice model says AI. This detector alone, nested estimate on 79 live and 87 replayed recordings: live voice accepted **86.8%**, played from a device caught **87.0%**.

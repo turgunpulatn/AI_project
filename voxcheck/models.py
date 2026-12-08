@@ -103,6 +103,13 @@ def load_encoder(name):
     return _loaded[name]
 
 
+def unload_encoders():
+    """Free the memory of the loaded encoders (train.py loads them only to time them)."""
+    _loaded.clear()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
 @torch.inference_mode()
 def embed(windows, name, batch=48):
     """(N, 32000) windows at 16 kHz -> (N, encoder_dim(name)) float16 features."""
@@ -154,6 +161,9 @@ class VoxXLSR(nn.Module):
         enc.encoder.layers = enc.encoder.layers[:layers]
         enc.encoder.layer_norm = nn.Identity()        # (belonged to layer 24) keep the real layer outputs
         enc.requires_grad_(False)
+        # Without this, transformers makes the audio input require a gradient, and every training step also runs the
+        # backward pass through the frozen CNN front-end: same LoRA gradients, but 25% slower and +1 GB of GPU memory.
+        enc.freeze_feature_encoder()
         for layer in enc.encoder.layers:
             for parent in (layer.attention, layer.feed_forward):
                 for name, child in list(parent.named_children()):

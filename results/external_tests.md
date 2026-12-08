@@ -21,4 +21,4 @@ Made by `scripts/evaluate.py`. *mic* = the same clip through a simulated speaker
 | holdout: EER clean | 0.000 |
 | holdout: EER mic copies | 0.000 |
 | holdout: accuracy clean | 100.0% (168) |
-| holdout: accuracy mic copies | 100.0% (168) |
+| holdout: accuracy mic copies | 99.4% (168) |

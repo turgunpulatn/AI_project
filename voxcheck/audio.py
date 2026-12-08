@@ -77,13 +77,19 @@ def save_wav(path, y, sr=SR):
 # ------------------------------------------------------------------ cleaning and windows
 def clean(y, top_db=35, target_dbfs=-20.0):
     """Remove DC and silence, normalise loudness. Returns an EMPTY array for (near) digital silence."""
+    if y.size == 0:
+        return np.zeros(0, np.float32)
     y = y - np.mean(y)
-    if y.size == 0 or np.max(np.abs(y)) < 1e-3:          # peak below -60 dBFS: nothing to analyse
+    if np.max(np.abs(y)) < 1e-3:                          # peak below -60 dBFS: nothing to analyse
         return np.zeros(0, np.float32)
     intervals = librosa.effects.split(y, top_db=top_db, frame_length=1024, hop_length=256)
     if len(intervals):
-        pad = int(0.05 * SR)
-        y = np.concatenate([y[max(0, s - pad):min(len(y), e + pad)] for s, e in intervals])
+        # keep speech + 50 ms around it. A mask, not cut-and-join: around a pause shorter than 100 ms the padded
+        # parts overlap, and joining them repeated that audio (2.7% of all audio, in 84% of the files)
+        keep, pad = np.zeros(len(y), bool), int(0.05 * SR)
+        for s, e in intervals:
+            keep[max(0, s - pad):e + pad] = True
+        y = y[keep]
     y = y * (10 ** (target_dbfs / 20) / (np.sqrt(np.mean(y ** 2)) + 1e-9))
     return np.clip(y, -1.0, 1.0).astype(np.float32)
 

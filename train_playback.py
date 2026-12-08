@@ -10,10 +10,10 @@ Every example (both classes) also gets a random codec + noise, so the detector c
 
 Compared with grouped 5-fold CV: P1 our VoxCNN on log-mel, P2 our MLP on WavLM-Base+ features.
 
-It also sets the app's rule for MICROPHONE input. On live microphone audio the main voice model does not work
-(it learned clean digital fakes), while this detector does: for a recording made with the microphone, "played
-from a device" is the verdict. Its threshold is calibrated on the REAL recordings (out-of-fold scores), and the
-model is chosen and judged by the same number the app depends on: its accuracy per real recording
+It is half of the app's rule for MICROPHONE input: a recording made with the microphone counts as AI only if this
+detector says "played from a device" AND the voice model says AI (a real person's video played from a phone is
+played, but not AI). Its threshold is calibrated on the REAL recordings (out-of-fold scores), and the model is
+chosen and judged by the number that rule depends on: its accuracy per real recording
 ("mic accuracy" = mean of live voices accepted and replays caught, estimated nested).
 
     python train_playback.py
@@ -192,7 +192,6 @@ def main():
     print(f"windows: {len(Y)}  playback={int(Y.sum())}  live/direct={int((Y == 0).sum())}")
     res = cross_validate(W, Y, K, G, a.epochs)
 
-    # choose by EER on the REAL subset; a tie goes to our own CNN
     mics = {n: calibrate_mic(r[3], Y, K, F) for n, r in res.items()}
     for n, m_ in mics.items():
         res[n][2].update(m_)
@@ -237,11 +236,11 @@ def main():
     md += ["", f"Selected: **{best}**. Mic accuracy {mic['mic_acc']:.1%}: " +
            (f"at least {a.min_mic_acc:.0%}, so the detector is **enabled** in the app." if replace else
             why + ", so it is **not used** (kept as models/playback_candidate.pt). More live and replay recordings are needed."),
-           "", "**Rule for microphone input in the app.** On live microphone audio the main voice model does not work "
-           "(it learned clean digital fakes), so a recording made with the microphone is judged by this detector: "
-           f"\"played from a device\" when its score is at least **{mic['mic_threshold']:.2f}** (calibrated on the real "
-           f"recordings). Nested estimate on {mic['mic_n_live']} live and {mic['mic_n_replay']} replayed recordings: "
-           f"live voice accepted **{mic['mic_live_ok']:.1%}**, played from a device caught **{mic['mic_replay_caught']:.1%}**."]
+           "", "**Rule for microphone input in the app.** A recording made with the microphone counts as AI only if this "
+           f"detector says \"played from a device\" (score at least **{mic['mic_threshold']:.2f}**, calibrated on the real "
+           "recordings) AND the voice model says AI. This detector alone, nested estimate on "
+           f"{mic['mic_n_live']} live and {mic['mic_n_replay']} replayed recordings: live voice accepted "
+           f"**{mic['mic_live_ok']:.1%}**, played from a device caught **{mic['mic_replay_caught']:.1%}**."]
     open(os.path.join(ROOT, "results", f"playback{tag}.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
     print("\n".join(md))
 

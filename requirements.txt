@@ -8,6 +8,7 @@ joblib
 soundfile
 matplotlib
 torch            # GPU (NVIDIA): pip install torch --index-url https://download.pytorch.org/whl/cu126
+transformers<5   # the pretrained speech encoders (XLS-R, WavLM); tested with 4.57
 
 # --- only needed to REBUILD the AI half of the dataset (scripts/generate_ai.py) ---
 # edge-tts        # Microsoft neural voices

@@ -43,6 +43,13 @@ def test_short_and_silent_rejected():
             pass
 
 
+def test_clean_keeps_speech_once():
+    """Silence removal keeps all the speech, and only once (short pauses used to make it repeat ~50 ms of audio)."""
+    burst, pause = _tone(0.5), np.zeros(int(0.09 * A.SR), np.float32)
+    y = np.concatenate([burst, pause] * 4 + [burst])
+    assert 5 * len(burst) <= len(A.clean(y)) <= len(y)
+
+
 def test_decode_resamples_any_rate():
     with tempfile.TemporaryDirectory() as td:
         p = os.path.join(td, "x.wav")
@@ -155,6 +162,11 @@ def test_app_endpoints():
                     content_type="multipart/form-data")
     assert silent.status_code in (400, 503)
     assert c.post("/analyze").status_code in (400, 503)
+    import glob
+    temp_files = lambda: set(glob.glob(os.path.join(tempfile.gettempdir(), "vox_*")))
+    before = temp_files()
+    empty = c.post("/analyze", data={"audio": (io.BytesIO(b""), "e.wav")}, content_type="multipart/form-data")
+    assert empty.status_code in (400, 503) and not temp_files() - before      # the empty upload was deleted too
     assert c.post("/collect", data={"speaker": "", "label": "human"}).status_code == 400
     assert c.post("/collect", data={"speaker": "x", "label": "robot"}).status_code == 400
 
@@ -213,6 +225,9 @@ def test_collect_needs_code_and_consent():
             assert r.status_code == 200, r.get_json()
             log = open(os.path.join(td, "consent_log.csv"), encoding="utf-8").read()
             assert "tester" in log and r.get_json()["saved"].split("/")[-1] in log
+            r = c.post("/collect", data={**base, "speaker": "a___b", "code": "K7Q2", "consent": "yes", "audio": wav()},
+                       content_type="multipart/form-data")       # "__" may only separate the group from the id
+            assert r.get_json()["saved"].split("/")[-1].startswith("me-a_b__"), r.get_json()
             assert c.get("/health").get_json()["code_required"] is True
             # when shared, analysing a voice also needs the code
             r = c.post("/analyze", data={"audio": wav()}, content_type="multipart/form-data")

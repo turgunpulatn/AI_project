@@ -56,7 +56,7 @@ def to_tensor(arr):
 
 class WavStore:
     """The raw 2 s windows (wav.npy, ~7 GB) stay on disk; X[rows] reads just those rows.
-    (Random reads of 64 KB rows are fast enough: the fine-tuned encoder needs only ~80 windows per second.)"""
+    (Random reads of 64 KB rows are fast enough: the fine-tuned encoder needs only ~100 windows per second.)"""
 
     def __init__(self, path):
         self.a, self.device = np.load(path, mmap_mode="r"), torch.device("cpu")
@@ -153,7 +153,7 @@ def train_mlp(E, y, rows, epochs, seed=0):
 def train_xlsr(W, y, rows, epochs, layers=16, seed=0):
     """Fine-tune XLS-R with LoRA on raw windows W (WavStore). Only the LoRA updates and the head learn
     (~3M numbers); the encoder's own time masking (SpecAugment on its features) and layer drop stay on as in
-    its pretraining. ~80 windows / s on an RTX 4060: one epoch over 90k windows ~ 20 min."""
+    its pretraining. ~105 windows / s on an RTX 4060: one epoch over 90k windows ~ 15 min."""
     torch.manual_seed(seed)
     model = VoxXLSR(layers).to(DEV)
     return fit(model, W, y, rows, epochs, lr=3e-4, weight_decay=1e-2, batch=16, prep=lambda xb: xb, amp=AMP)

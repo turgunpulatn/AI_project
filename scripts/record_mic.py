@@ -74,7 +74,8 @@ def stop(rec):
     p, th, buf, _ = rec
     p.terminate()
     th.join(5)
-    return np.frombuffer(b"".join(buf), dtype=np.float32).copy()
+    raw = b"".join(buf)                  # ffmpeg stopped mid-write may leave a partial last sample: drop it
+    return np.frombuffer(raw[: len(raw) // 4 * 4], dtype=np.float32).copy()
 
 
 # ------------------------------------------------------------------ live speech

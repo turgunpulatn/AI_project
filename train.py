@@ -9,7 +9,7 @@ exactly as the app scores a file (window probabilities averaged).
     3. pick the model: lowest EER on uz / en / ru; within 0.005 of the best, a model at least 20% faster wins
     4. retrain the picked model on ALL data -> models/, write results/
 
-    python train.py            (~7 h on an RTX 4060, of which ~4 h fine-tuning XLS-R)
+    python train.py            (~6 h on an RTX 4060, of which ~3 h fine-tuning XLS-R)
     python train.py --quick    (5% of the data, 1 epoch, saves nothing: checks that the code runs)
 
 Every finished experiment's fold predictions are kept in dataset/processed/cv_<id>.pkl: after a crash or a sleeping
@@ -31,10 +31,11 @@ import torch
 from sklearn.metrics import confusion_matrix, roc_curve
 from sklearn.model_selection import StratifiedGroupKFold
 
+from voxcheck import audio as A
 from voxcheck.data import ATTACK_NAMES, LANGS
-from voxcheck.models import count_params, save_checkpoint
-from voxcheck.training import (DEV, FeatureStore, classical_model, eer, metrics, per_recording, predict, train_cnn,
-                               train_mlp, train_xlsr)
+from voxcheck.models import count_params, embed, save_checkpoint, unload_encoders
+from voxcheck.training import (AMP, DEV, FeatureStore, classical_model, eer, metrics, per_recording, predict,
+                               train_cnn, train_mlp, train_xlsr)
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PROC = os.path.join(ROOT, "dataset", "processed")
@@ -77,7 +78,7 @@ ENSEMBLES = [
     ("E23", ["E10", "E11", "E15", "E16", "E21"], "E19 + fine-tuned XLS-R"),
 ]
 WEIGHTED = ("E20", ["E10", "E11", "E15", "E16", "E13", "E21"], "weights chosen on the other folds (nested grid search)")
-ENCODER_MS = {"wavlm": ("94M", 25.0), "xlsr": ("300M", 70.0), "wavlml": ("316M", 70.0)}   # encoder on the GPU
+ENCODER_SIZE = {"wavlm": "94M", "xlsr": "300M", "wavlml": "316M"}       # parameters of the frozen encoders
 
 
 class Data:
@@ -98,7 +99,7 @@ def fit_model(exp, D, feats, rows, epochs):
         return classical_model(feat).fit(D.hc[rows], D.y[rows])
     if kind == "cnn":
         return train_cnn(feats.get(feat), D.y[rows], rows, cfg["channels"], epochs, cfg["specaug"])
-    if kind == "ft":                                       # fine-tuning: few epochs (~20 min each), not --epochs
+    if kind == "ft":                                       # fine-tuning: few epochs (~15 min each), not --epochs
         return train_xlsr(feats.get(feat), D.y[rows], rows, min(epochs, cfg["epochs"]), cfg["layers"])
     return train_mlp(feats.get(feat), D.y[rows], rows, epochs)
 
@@ -107,28 +108,36 @@ def predict_model(exp, model, D, feats, rows):
     return model.predict_proba(D.hc[rows])[:, 1] if exp[2] == "sk" else predict(model, feats.get(exp[3]), rows)
 
 
-def speed_and_size(exp, model, D, feats):
-    """(parameters, milliseconds per 2 s window) of one trained model."""
+def speed_and_size(exp, model, D):
+    """(parameters, milliseconds per 2 s window) of one trained model, run as in the app: networks on the GPU in half
+    precision, a frozen encoder included (computing its features is part of the cost). Median of 20 after 3 warm-up
+    calls. The GPU works asynchronously, so the clock stops only after torch.cuda.synchronize(); without it only the
+    start of the work was timed (the same CNN once measured 7.0 and 2.4 ms)."""
     kind, feat = exp[2], exp[3]
-    if kind == "mlp":
-        size, ms = ENCODER_MS[feat]
-        return f"{size} frozen + {count_params(model) / 1e3:.0f}k", ms
+    w = np.random.default_rng(0).standard_normal((1, int(A.WIN_S * A.SR))).astype(np.float32) * 0.1  # any sound will do
     if kind == "sk":
         x, call, size = D.hc[:1], model.predict_proba, "-"
-    elif kind == "ft":
+    elif kind == "cnn":
+        x, call = torch.from_numpy(A.SPECTROGRAMS[feat](w[0]))[None, None].to(DEV), model
+        size = f"{count_params(model) / 1e3:.0f}k"
+    elif kind == "mlp":
+        x, call = w, (lambda v: model(torch.from_numpy(embed(v, feat)).to(DEV).float()))
+        size = f"{ENCODER_SIZE[feat]} frozen + {count_params(model) / 1e3:.0f}k"
+    else:                                                  # "ft": half precision like the app (model not used after this)
         trained = sum(p.numel() for p in model.parameters() if p.requires_grad)
-        x, call = feats.get(feat)[np.arange(1)].to(DEV), (lambda v: model(v))
+        x, call = torch.from_numpy(w).to(DEV), (model.half() if DEV == "cuda" else model)
         size = f"300M ({model.layers} of 24 layers used) + {trained / 1e6:.1f}M trained"
-    else:
-        x = feats.get(feat)[:1].float().unsqueeze(1).to(DEV)
-        call, size = (lambda v: model(v)), f"{count_params(model) / 1e3:.0f}k"
     times = []
-    with torch.no_grad():
-        for _ in range(5):
+    with torch.no_grad(), torch.autocast(device_type="cuda", dtype=torch.float16, enabled=AMP and kind == "cnn"):
+        for _ in range(23):
             t = time.perf_counter()
             call(x)
+            if DEV == "cuda":
+                torch.cuda.synchronize()
             times.append((time.perf_counter() - t) * 1000)
-    return size, round(float(np.median(times)), 2)
+    if kind == "mlp":
+        unload_encoders()                                  # GPU memory is needed for the next experiments
+    return size, round(float(np.median(times[3:])), 2)
 
 
 class Scorer:
@@ -203,7 +212,7 @@ def cross_validate(D, feats, folds, epochs, resume=True):
             model = fit_model(exp, D, feats, tr, epochs)
             fold_p[eid].append(predict_model(exp, model, D, feats, te))
         res, oof[eid] = scorer(fold_p[eid])
-        params, ms = speed_and_size(exp, model, D, feats)
+        params, ms = speed_and_size(exp, model, D)
         rows.append(dict(id=eid, approach=name, changed=changed, kind=kind, feat=feat, use_aug=use_aug, cfg=cfg,
                          params=params, ms_per_window=ms, train_s=round(time.time() - t0, 1), **res))
         print_row(rows[-1])
@@ -261,7 +270,9 @@ def write_results(rows, oof, best, why, D, k, tol):
     cm = confusion_matrix(yb, (pb >= 0.5).astype(int), labels=[0, 1])
     md = ["# Experiments", "", f"{k}-fold cross-validation grouped by speaker / TTS voice / sentence; metrics per recording "
           "(clean + augmented versions). EER = equal error rate (lower is better), the standard anti-spoofing metric. "
-          "*Real mic* = the team's own laptop-microphone recordings (live speech and AI played from a phone), original versions only.",
+          "*Real mic* = the team's own laptop-microphone recordings (live speech and AI played from a phone), original versions only. "
+          "*ms / 2 s window* = one window through the model on the GPU in half precision, a frozen encoder included "
+          "(classical models: CPU); differences of about 1 ms are measurement noise.",
           "", "| # | Approach | What changed | Accuracy | F1 (AI) | ROC-AUC | EER | **EER uz/en/ru** | EER real mic | Params | ms / 2 s window | Selected |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
