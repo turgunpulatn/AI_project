@@ -464,7 +464,7 @@ const I18N = {
   c_lab_h: "Label: human", c_lab_ai: "Label: ai (played from a device)", c_save: "Save recording",
   c_too_short: "Too short.", c_listen: "Listen back, then save.", c_saved: "Saved {f} — {n} recordings from this speaker.",
   c_say: "Say anything for 5 seconds.",
-  k_hf: "human files", k_hs: "human speakers", k_af: "AI files", k_av: "AI voices",
+  k_hf: "human total", k_af: "AI total",
   a_pipe: "Pipeline", a_pipe_sub: "Built by our team; reused parts are listed in the README.",
   s1: "Data", s1t: "Human: Uzbek, English and Russian speech (FLEURS, LibriSpeech, our microphone recordings). AI: 5 TTS engines, voice cloning, 5 voice changers, AI played from a phone.",
   s2: "Cleaning", s2t: "16 kHz mono, silence removal, loudness normalisation.",
@@ -522,7 +522,7 @@ const I18N = {
   c_lab_h: "Belgi: inson", c_lab_ai: "Belgi: ai (qurilmadan ijro)", c_save: "Yozuvni saqlash",
   c_too_short: "Juda qisqa.", c_listen: "Tinglab ko'ring, so'ng saqlang.", c_saved: "{f} saqlandi — bu odamdan {n} ta yozuv.",
   c_say: "5 soniya davomida istalgan narsani ayting.",
-  k_hf: "inson fayllari", k_hs: "so'zlovchilar", k_af: "SI fayllari", k_av: "SI ovozlari",
+  k_hf: "inson, jami", k_af: "SI, jami",
   a_pipe: "Jarayon", a_pipe_sub: "Jamoamiz tomonidan yaratilgan; qayta ishlatilgan qismlar README da ko'rsatilgan.",
   s1: "Ma'lumotlar", s1t: "Inson: o'zbek, ingliz va rus nutqi (FLEURS, LibriSpeech, mikrofon yozuvlarimiz). SI: 5 ta TTS, ovoz klonlash, 5 xil ovoz o'zgartirgich, telefondan ijro etilgan SI.",
   s2: "Tozalash", s2t: "16 kHz mono, sukunatni olib tashlash, ovoz balandligini tenglashtirish.",
@@ -580,7 +580,7 @@ const I18N = {
   c_lab_h: "Метка: человек", c_lab_ai: "Метка: ai (с устройства)", c_save: "Сохранить запись",
   c_too_short: "Слишком коротко.", c_listen: "Прослушайте и сохраните.", c_saved: "Сохранено {f} — записей этого человека: {n}.",
   c_say: "Скажите что угодно в течение 5 секунд.",
-  k_hf: "файлы людей", k_hs: "дикторы", k_af: "файлы ИИ", k_av: "голоса ИИ",
+  k_hf: "человек, всего", k_af: "ИИ, всего",
   a_pipe: "Конвейер", a_pipe_sub: "Сделано нашей командой; заимствованные части перечислены в README.",
   s1: "Данные", s1t: "Человек: речь на узбекском, английском и русском (FLEURS, LibriSpeech, наши записи с микрофона). ИИ: 5 TTS-движков, клонирование голоса, 5 типов изменителей голоса, ИИ с телефона.",
   s2: "Очистка", s2t: "16 кГц моно, удаление тишины, нормализация громкости.",
@@ -1010,7 +1010,7 @@ $("save").onclick = async () => {
 async function loadStats() {
   try {
     const d = await (await fetch("/stats")).json();
-    $("stats").innerHTML = [["k_hf", d.human_files], ["k_hs", d.human_speakers], ["k_af", d.ai_files], ["k_av", d.ai_voices]]
+    $("stats").innerHTML = [["k_hf", d.human_files], ["k_af", d.ai_files]]
       .map(([k, v]) => `<div class="stat"><b>${v}</b><span>${t(k)}</span></div>`).join("");
   } catch (e) {}
 }

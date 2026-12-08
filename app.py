@@ -191,10 +191,8 @@ def feedback():
 @app.route("/stats")
 def stats():
     out = {}
-    for label, groups_key in (("human", "human_speakers"), ("ai", "ai_voices")):
-        files = [os.path.basename(f) for f in list_audio(os.path.join(DATASET, label)) if supported(f)]
-        out[f"{label}_files"] = len(files)
-        out[groups_key] = len({os.path.splitext(f)[0].split("__")[0] for f in files})
+    for label in ("human", "ai"):
+        out[f"{label}_files"] = sum(supported(f) for f in list_audio(os.path.join(DATASET, label)))
     return jsonify(out)
 
 
